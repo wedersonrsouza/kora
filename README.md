@@ -93,6 +93,7 @@ plataforma: instagram
 url: "https://www.instagram.com/reel/EXEMPLO/"
 autor: "Fulano de Tal"
 publicado: 2026-10-16
+capa: "[[Referencias/Salvos/_anexos/capas/k1a2b3c4d.webp]]"
 categoria: IA
 tags: [claude, plugins, produtividade]
 status: processado
@@ -160,6 +161,7 @@ vai para `IA` com a tag `github`. A lista de fábrica fica em `src/kora/taxonomi
 | `uv run kora-worker --once` | Roda **um lote**: esvazia a fila e sai (é o que o timer executa) |
 | `uv run kora-worker` | Worker contínuo, em loop (útil em desenvolvimento) |
 | `uv run kora-web [--porta N]` | Interface web local em `http://127.0.0.1:8765`: galeria, fila e ajustes |
+| `uv run kora-capas [--todas]` | Dá capa às notas que ainda não têm e tenta de novo a imagem das que ficaram com a capa gerada (o site pode ter só falhado). Lê só os metadados do link, um por segundo: sem transcrição e sem IA. `--todas` refaz também as que já têm imagem |
 | `uv run kora-reclassify [--limit N]` | Reprocessa notas com `status: pendente` (a IA estava fora do ar ou desligada). Mantém a data de criação e respeita categoria definida à mão. Para depois de 3 falhas seguidas do provedor |
 
 ### Serviços e scripts (`deploy/`)
@@ -178,6 +180,9 @@ vai para `IA` com a tag `github`. A lista de fábrica fica em `src/kora/taxonomi
 - **Índice `Referencias/Salvos/Salvos.md`:** criado uma única vez pelo worker, com consultas Dataview:
   recentes, por categoria, por plataforma, por tag, por mês e pendentes de IA. Pode ser editado à vontade; a
   Kora nunca o sobrescreve.
+- **Capas:** cada nota tem `capa:` no frontmatter, apontando para `_anexos/capas/<id>.webp` (a imagem principal
+  do link, reduzida a 640 px) ou `<id>.svg` (capa gerada: cor e sigilo da categoria e o domínio, quando o link
+  não tem imagem). Numa Base do Obsidian, a visão de cartões mostra a capa escolhendo `capa` como imagem.
 - **Instrução para assistentes:** você pode ensinar seu assistente de IA a procurar em `Referencias/Salvos/` pelo
   frontmatter e pelo texto, e a citar o `url` da nota.
 

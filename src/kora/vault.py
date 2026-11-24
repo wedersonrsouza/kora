@@ -1,4 +1,5 @@
 import json
+import os
 import re
 import shutil
 import time
@@ -81,6 +82,8 @@ def render(meta: Meta, criado: str) -> str:
     ]
     if meta.publicado:
         lines.append(f"publicado: {meta.publicado}")
+    if meta.capa:
+        lines.append(f"capa: {_q(f'[[{meta.capa}]]')}")  # link do Obsidian: a visão de cartões das Bases mostra
     if meta.categoria:
         lines.append(f"categoria: {meta.categoria}")
     if meta.assunto:
@@ -203,6 +206,7 @@ def ler_nota(path: Path) -> tuple[Meta, str]:
         tags=[t.strip() for t in tags.split(",") if t.strip()],
         criado=_campo(cab, "criado"),
         ia=_json_ou_texto(_campo(cab, "ia")),
+        capa=_json_ou_texto(_campo(cab, "capa")).removeprefix("[[").removesuffix("]]"),
     )
     secoes = {nome.strip(): corpo_secao.strip("\n") for nome, corpo_secao in
               re.findall(r"^## (.+?)\n(.*?)(?=^## |\Z)", corpo, re.M | re.S)}
@@ -258,4 +262,26 @@ def mover_categoria(settings, nota: Path, categoria: str) -> Path:
     novo.write_text(f"---\n{cab}\n---{resto}", encoding="utf-8")
     if novo != nota:
         nota.unlink()
+    meta, _ = ler_nota(novo)
+    if meta.capa.endswith(".svg"):  # a capa gerada tem a cor da categoria
+        from .capas import anexar
+        anexar(settings, meta)
     return novo
+
+
+def definir_capa(nota: Path, capa: str) -> None:
+    """Grava ou troca `capa:` no frontmatter de uma nota existente, sem mexer no resto.
+
+    Mantém a data de modificação: a galeria ordena as notas do mesmo dia por ela."""
+    mtime = nota.stat().st_mtime_ns
+    texto = nota.read_text(encoding="utf-8")
+    cab, resto = _frontmatter(texto)
+    if not cab:
+        raise ValueError(f"{nota.name} não tem frontmatter")
+    linha = f"capa: {_q(f'[[{capa}]]')}"
+    if re.search(r"^capa:.*$", cab, re.M):
+        cab = re.sub(r"^capa:.*$", lambda _: linha, cab, count=1, flags=re.M)
+    else:
+        cab = re.sub(r"^(tags:)", lambda m: f"{linha}\n{m.group(1)}", cab, count=1, flags=re.M)
+    nota.write_text(f"---\n{cab}\n---{resto}", encoding="utf-8")
+    os.utime(nota, ns=(mtime, mtime))

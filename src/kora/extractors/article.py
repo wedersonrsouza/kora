@@ -16,6 +16,7 @@ def parse(page: str, url: str) -> dict:
         "publicado": (getattr(meta, "date", None) or "")[:10],
         "conteudo": texto,
         "conteudo_tipo": "artigo",
+        "capa": getattr(meta, "image", None) or "",
     }
 
 

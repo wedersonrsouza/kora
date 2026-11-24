@@ -35,11 +35,15 @@ def parse(page: str) -> dict:
         # Sem o JSON-LD é a tela de login (authwall) ou outra página que não é o post.
         raise ValueError("página do LinkedIn sem o post")
     autor = post.get("author") or {}
+    imagem = post.get("image") or {}
+    if isinstance(imagem, list):
+        imagem = imagem[0] if imagem else {}
     return {
         "titulo": (post.get("headline") or "").strip(),
         "autor": autor.get("name", "") if isinstance(autor, dict) else "",
         "descricao": texto,
         "publicado": (post.get("datePublished") or "")[:10],
+        "capa": (imagem.get("url") if isinstance(imagem, dict) else imagem) or "",
     }
 
 

@@ -430,3 +430,13 @@ input[type="text"], input[type="number"], input[type="password"], select { borde
 /* ===== Vazio e erro: o k como marca d'água ===== */
 .vazio { position: relative; }
 .vazio::after { content: ""; position: absolute; right: -40px; top: 20px; width: 220px; height: 220px; z-index: -1; opacity: .12; background: url("/static/favicon.svg") center / contain no-repeat; }
+
+/* ===== Capas: a imagem do link (ou a gerada) no lugar do sigilo ===== */
+.linha:has(.capa) { grid-template-columns: 160px minmax(0, 1fr) auto; }
+.capa { width: 160px; aspect-ratio: 16 / 9; height: auto; object-fit: cover; border-radius: 8px; background: var(--camada); border: 1px solid var(--linha); transition: border-color .2s, transform .2s; }
+.linha:hover .capa, .linha:focus-visible .capa { border-color: var(--linha-forte); transform: translateY(-1px); }
+.nota-capa { display: block; width: calc(100% - 48px); max-height: 260px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; margin: 0 0 20px; border: 1px solid var(--linha); background: var(--camada); }
+@media (max-width: 860px) {
+  .linha:has(.capa) { grid-template-columns: 96px minmax(0, 1fr); }
+  .capa { width: 96px; }
+}

@@ -71,6 +71,15 @@ def _comentarios(data: list) -> str:
     return "\n".join(linhas)
 
 
+def _capa(post: dict) -> str:
+    """Prévia que o Reddit gera (link, vídeo, imagem); na galeria, a primeira imagem."""
+    previa = ((post.get("preview") or {}).get("images") or [{}])[0].get("source", {}).get("url")
+    if previa:
+        return previa
+    fotos = parse_fotos([{"data": {"children": [{"data": post}]}}])
+    return fotos[0] if fotos else ""
+
+
 def parse(data: list) -> dict:
     post = _post(data)
     original = _original(post)
@@ -84,6 +93,7 @@ def parse(data: list) -> dict:
         "tem_midia": bool(original.get("is_video")),
         "duracao": float(video.get("duration") or 0),
         "comentarios": _comentarios(data),
+        "capa": _capa(original),
     }
 
 
@@ -133,7 +143,7 @@ def parse_oembed(data: dict) -> dict:
     autor = f"u/{data['author_name']}" if data.get("author_name") else ""
     if sub:
         autor = f"{autor} (r/{sub.group(1)})".strip()
-    return {"titulo": titulo, "autor": autor, "descricao": ""}
+    return {"titulo": titulo, "autor": autor, "descricao": "", "capa": data.get("thumbnail_url") or ""}
 
 
 def oembed(url: str, client: httpx.Client | None = None) -> dict:

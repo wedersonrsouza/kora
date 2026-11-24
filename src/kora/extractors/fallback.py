@@ -40,12 +40,13 @@ def instagram(url: str) -> dict:
     autor, legenda = parse_instagram(og(page, "title"), og(page, "description"))
     if not (autor or legenda):
         raise ValueError("sem og:tags no post do Instagram")
-    return {"titulo": None, "autor": autor, "descricao": legenda}
+    return {"titulo": None, "autor": autor, "descricao": legenda, "capa": og(page, "image")}
 
 
 def tiktok(url: str) -> dict:
     data = _get("https://www.tiktok.com/oembed", params={"url": url}, impersonate="chrome").json()
-    return {"titulo": None, "autor": data.get("author_name", ""), "descricao": data.get("title", "")}
+    return {"titulo": None, "autor": data.get("author_name", ""), "descricao": data.get("title", ""),
+            "capa": data.get("thumbnail_url") or ""}
 
 
 def web(url: str) -> dict:
@@ -58,7 +59,8 @@ def web(url: str) -> dict:
         raise ValueError("página sem título")
     if BLOQUEIO_RE.search(titulo):
         raise ValueError(f"página de bloqueio do site: {titulo[:60]}")
-    return {"titulo": titulo, "autor": og(page, "site_name"), "descricao": og(page, "description")}
+    return {"titulo": titulo, "autor": og(page, "site_name"), "descricao": og(page, "description"),
+            "capa": og(page, "image")}
 
 
 def parse_fxtwitter(data: dict) -> dict:
@@ -68,11 +70,15 @@ def parse_fxtwitter(data: dict) -> dict:
     if not texto:
         raise ValueError("tweet sem texto")
     ts = tweet.get("created_timestamp")
+    midia = tweet.get("media") or {}
+    capas = [f.get("url") for f in midia.get("photos") or []]
+    capas += [v.get("thumbnail_url") for v in midia.get("videos") or []]
     return {
         "titulo": f"{autor.get('name', '')}: {texto.splitlines()[0][:70]}".strip(": "),
         "autor": f"@{autor['screen_name']}" if autor.get("screen_name") else "",
         "descricao": texto,
         "publicado": time.strftime("%Y-%m-%d", time.gmtime(ts)) if ts else "",
+        "capa": next((c for c in capas if c), ""),
     }
 
 

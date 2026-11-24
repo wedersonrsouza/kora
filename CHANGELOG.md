@@ -8,6 +8,12 @@ Todas as mudanças relevantes do projeto ficam aqui. O formato segue o
 
 ### Adicionado
 
+- Capas: cada nota guarda a imagem principal do link em `_anexos/capas/<id>.webp` (reduzida a 640 px) e a aponta
+  em `capa:` no frontmatter. A imagem vem da página (`og:image`), da miniatura do vídeo (YouTube, Instagram,
+  TikTok), da foto do tweet, da imagem do post (LinkedIn, Reddit) ou do próprio print. A imagem é baixada, e não
+  só apontada, porque os endereços do Instagram e do TikTok expiram. Sem imagem, a Kora gera uma capa SVG com a
+  cor e o sigilo da categoria e o domínio do link; trocar a categoria refaz a cor. A galeria e o detalhe da
+  interface web mostram a capa no lugar do sigilo. `kora-capas` dá capa às notas antigas.
 - Posts do Reddit (`reddit.com`, `old.`/`new.`/`m.reddit.com`, `redd.it` e links curtos `/r/<sub>/s/…`): lidos
   pelo JSON público (`/comments/<id>.json`) em vez do extrator genérico, que quase não achava texto. A nota leva
   título, `u/autor (r/sub)`, data e o texto do post; post de link cita a página (`Link: …`), que é lida como nas

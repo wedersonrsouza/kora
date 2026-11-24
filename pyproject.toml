@@ -39,6 +39,7 @@ kora-ferramentas = "kora.ferramentas:main"
 kora-relacionadas = "kora.relacionadas:main"
 kora-pobres = "kora.pobres:main"
 kora-assunto = "kora.assuntos:main"
+kora-capas = "kora.capas:main"
 kora-web = "kora.web.app:main"
 
 [build-system]

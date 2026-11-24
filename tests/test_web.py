@@ -364,3 +364,33 @@ def test_aplicar_acusa_timer_sem_agenda(s, monkeypatch):
     monkeypatch.setattr(ajustes, "conferir_timer", lambda: "faltam OnActiveUSec no timer")
     passos = ajustes.aplicar({}, None, {"primeiro_min": 30, "intervalo_h": 4})
     assert not passos[-1].ok and "OnActiveUSec" in passos[-1].detalhe
+
+
+# --- capas ------------------------------------------------------------------------------------
+
+def test_galeria_mostra_a_capa_e_serve_o_arquivo(s, c):
+    from kora import capas
+    caminho = nota(s, "Com capa", "IA")
+    from kora.vault import definir_capa, ler_nota
+    meta, _ = ler_nota(caminho)
+    capas.anexar(s, meta)  # sem imagem: capa gerada
+    definir_capa(caminho, meta.capa)
+    acervo._cache.clear()
+    corpo = c.get("/").text
+    assert f'src="/capa/{meta.id}.svg"' in corpo
+    r = c.get(f"/capa/{meta.id}.svg")
+    assert r.status_code == 200 and r.headers["content-type"].startswith("image/svg+xml")
+    assert "default-src 'none'" in r.headers["content-security-policy"]
+    detalhe = c.get("/nota", params={"p": caminho.relative_to(s.saved_dir).as_posix()}, headers={"x-fragmento": "1"})
+    assert f"/capa/{meta.id}.svg" in detalhe.text
+
+
+def test_nota_sem_capa_continua_com_o_sigilo(s, c):
+    nota(s, "Sem capa", "IA")
+    corpo = c.get("/").text
+    assert 'class="capa"' not in corpo and 'class="tile"' in corpo
+
+
+@pytest.mark.parametrize("nome", ["../Salvos.md", "k1234abcd.md", "x.webp", "k1234abcd.webp.svg", "kzzzzzzzz.svg"])
+def test_rota_da_capa_so_serve_capas(s, c, nome):
+    assert c.get(f"/capa/{nome}").status_code == 404

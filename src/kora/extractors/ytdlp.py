@@ -36,6 +36,7 @@ def extract(url: str) -> dict:
         "tem_midia": bool(info.get("formats")),
         "duracao": float(info.get("duration") or 0),
         "legendas": info.get("subtitles") or {},  # só as feitas por humanos
+        "capa": info.get("thumbnail") or "",
     }
 
 

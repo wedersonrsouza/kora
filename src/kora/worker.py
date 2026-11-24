@@ -8,6 +8,7 @@ from pathlib import Path
 from .config import Settings, get_settings
 from .db import CONCLUIDO, FALHOU, Item, Queue
 from .agenda import registrar_execucao
+from .capas import anexar as anexar_capa
 from .classificar import classificar
 from .extractors.meta import Meta, fetch_meta
 from .indice import garantir_indice
@@ -47,8 +48,10 @@ def process(queue: Queue, settings: Settings, item: Item, provider: Provider | N
         meta.criado = antigo.criado
         if not meta.imagens_salvar:
             meta.imagens_links = antigo.imagens_links
+        meta.capa = antigo.capa  # se a imagem não baixar agora, a capa real que a nota já tinha fica
     classificar(meta, provider, settings, tags_existentes(settings.saved_dir))
     achar_relacionadas(settings, meta)
+    anexar_capa(settings, meta)  # antes de salvar_imagens, que esvazia meta.imagens_salvar (a capa do print)
     salvar_imagens(settings, meta, item.id)
     path = write_note(destino(settings, meta), meta, item.id)
     if anterior and anterior != path:

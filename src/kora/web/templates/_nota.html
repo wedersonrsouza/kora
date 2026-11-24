@@ -1,6 +1,8 @@
 {% from "_sigilo.html" import sigilo %}
 {% set m = e.meta %}
 <article class="nota" data-p="{{ e.rel }}">
+  {% set capa = capa_src(m) %}
+  {% if capa %}<img class="nota-capa" src="{{ capa }}" alt="" decoding="async" width="640" height="360">{% endif %}
   <header class="nota-cabeca">
     <span class="tile grande">{{ sigilo(m.categoria, 46) }}</span>
     <div>

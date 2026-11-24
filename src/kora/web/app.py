@@ -7,6 +7,7 @@ De fora da máquina só entra pelo Tailscale Serve (veja "Acesso de fora" no REA
 import argparse
 import asyncio
 import logging
+import re
 import time
 from contextlib import contextmanager
 from pathlib import Path
@@ -17,12 +18,12 @@ from starlette.applications import Starlette
 from starlette.exceptions import HTTPException
 from starlette.middleware import Middleware
 from starlette.requests import Request
-from starlette.responses import JSONResponse, PlainTextResponse, RedirectResponse
+from starlette.responses import FileResponse, JSONResponse, PlainTextResponse, RedirectResponse
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 from starlette.templating import Jinja2Templates
 
-from .. import taxonomia
+from .. import capas, taxonomia
 from ..agenda import consultar, ler_execucao
 from ..config import get_settings
 from ..db import CONCLUIDO, FALHOU, NA_FILA, PROCESSANDO, Queue
@@ -178,6 +179,31 @@ def _nota_ou_404(req: Request):
     return entrada
 
 
+CAPA_RE = re.compile(r"k[0-9a-f]{8}\.(webp|svg)")
+TIPOS_CAPA = {"webp": "image/webp", "svg": "image/svg+xml"}
+
+
+def capa_src(meta) -> str:
+    """Endereço da capa na interface, ou "" se a nota não tem capa (ou o arquivo sumiu)."""
+    nome = meta.capa.rsplit("/", 1)[-1]
+    if not CAPA_RE.fullmatch(nome) or not (get_settings().vault_path / meta.capa).is_file():
+        return ""
+    return f"/capa/{nome}"
+
+
+templates.env.globals["capa_src"] = capa_src
+
+
+async def capa(req: Request):
+    """Só arquivos `<id>.webp|svg` da pasta de capas; o SVG sai sem poder rodar nada."""
+    nome = req.path_params["nome"]
+    arquivo = capas.pasta(get_settings()) / nome
+    if not CAPA_RE.fullmatch(nome) or not arquivo.is_file():
+        raise HTTPException(404, "Capa não encontrada")
+    return FileResponse(arquivo, media_type=TIPOS_CAPA[nome.rsplit(".", 1)[1]], headers={
+        "Cache-Control": "no-cache", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'"})
+
+
 async def pagina_nota(req: Request):
     entrada = _nota_ou_404(req)
     modelo = "_nota.html" if req.headers.get("x-fragmento") else "nota.html"
@@ -281,6 +307,7 @@ app = Starlette(
     routes=[
         Route("/", pagina_acervo),
         Route("/nota", pagina_nota),
+        Route("/capa/{nome}", capa),
         Route("/fila", pagina_fila),
         Route("/ajustes", pagina_ajustes),
         Route("/api/categoria", api_categoria, methods=["POST"]),

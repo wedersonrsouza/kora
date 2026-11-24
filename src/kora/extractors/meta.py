@@ -24,6 +24,8 @@ class Meta:
     duracao: float = 0.0
     legendas: dict = field(default_factory=dict)
     comentarios: str = ""  # comentários principais (Reddit); viram conteúdo se nada mais preencher
+    capa_url: str = ""  # imagem principal do link (og:image, miniatura do vídeo...), ainda não baixada
+    capa: str = ""  # caminho no vault da capa gravada (capas.py)
     # Preenchidos pela IA (Fase 3); sem eles a nota fica com status pendente.
     resumo: str = ""
     pontos_chave: list[str] = field(default_factory=list)
@@ -111,4 +113,5 @@ def fetch_meta(url: str, plataforma: str) -> Meta:
         duracao=info.get("duracao", 0.0),
         legendas=info.get("legendas") or {},
         comentarios=info.get("comentarios") or "",
+        capa_url=info.get("capa") or "",
     )
