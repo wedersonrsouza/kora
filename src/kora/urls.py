@@ -13,12 +13,14 @@ TRACKING_PARAMS = {
 }
 
 # Plataformas em que a identidade do conteúdo está toda no caminho.
-PATH_ONLY = {"instagram", "tiktok", "x", "reddit"}
+PATH_ONLY = {"instagram", "tiktok", "x", "reddit", "linkedin"}
 
 # Post do Reddit: `/r/<sub>/comments/<id>/<slug>/<comentário>`; o que vem depois do id não muda o post.
 REDDIT_POST_RE = re.compile(r"^/(?:(r|u|user)/([^/]+)/)?comments/([a-z0-9]+)", re.I)
 # Link curto de compartilhamento (`/r/<sub>/s/<código>`): só o Reddit sabe para qual post aponta.
 REDDIT_CURTO_RE = re.compile(r"^/r/[^/]+/s/", re.I)
+# Post do LinkedIn: `/posts/<autor>_<slug>-activity-<id>-<código>` ou `/feed/update/urn:li:activity:<id>`.
+LINKEDIN_POST_RE = re.compile(r"[-:_](activity|share|ugcPost)[-:](\d+)", re.I)
 
 
 def extract_urls(text: str) -> list[str]:
@@ -54,6 +56,8 @@ def platform_of(url: str) -> str:
         return "youtube"
     if host == "reddit.com" or host.endswith(".reddit.com") or host == "redd.it":
         return "reddit"
+    if host == "linkedin.com" or host.endswith(".linkedin.com"):
+        return "linkedin"
     return "web"
 
 
@@ -72,6 +76,14 @@ def _caminho_reddit(host: str, path: str) -> str:
     tipo, dono, post_id = m.groups()
     prefixo = f"/{'r' if tipo == 'r' else 'user'}/{dono.lower()}" if tipo else ""
     return f"{prefixo}/comments/{post_id.lower()}"
+
+
+def _caminho_linkedin(path: str) -> str:
+    m = LINKEDIN_POST_RE.search(path)
+    if not m:
+        return path
+    tipo = {"activity": "activity", "share": "share", "ugcpost": "ugcPost"}[m.group(1).lower()]
+    return f"/feed/update/urn:li:{tipo}:{m.group(2)}"
 
 
 def canonicalize(url: str) -> str:
@@ -96,6 +108,9 @@ def canonicalize(url: str) -> str:
     elif platform == "reddit":
         path = _caminho_reddit(host, path)
         host = "www.reddit.com"
+    elif platform == "linkedin":
+        path = _caminho_linkedin(path)
+        host = "www.linkedin.com"
     elif host == "instagr.am":
         host = "www.instagram.com"
     elif host in {"instagram.com", "tiktok.com"}:

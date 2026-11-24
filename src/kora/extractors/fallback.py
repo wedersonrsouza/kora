@@ -9,7 +9,8 @@ from curl_cffi import requests
 
 OG_RE = r'<meta[^>]+property="og:%s"[^>]+content="([^"]*)"'
 # Telas anti-robô (Reddit, Cloudflare...) têm título próprio; sem isto o título delas virava o da nota.
-BLOQUEIO_RE = re.compile(r"prove your humanity|just a moment|attention required|access denied|whoa there", re.I)
+BLOQUEIO_RE = re.compile(r"prove your humanity|just a moment|attention required|access denied|whoa there"
+    r"|^sign up \| linkedin|linkedin login|sign in \| linkedin", re.I)
 
 
 def og(page: str, key: str) -> str:

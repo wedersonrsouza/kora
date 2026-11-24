@@ -24,6 +24,11 @@ IDLE_SLEEP = 2.0
 ESPERA_RETENTATIVA_MAX = 300.0  # no lote, espera o backoff de itens que falharam se for curto
 # O Reddit bloqueia leitura sem autenticação e não libera mais apps novos fora de moderação; o print passa pelo OCR.
 DICA_REDDIT = "o Reddit não deixou ler o post; para guardar o conteúdo, mande um print dele (com o link na legenda)"
+# O LinkedIn às vezes troca o post pela tela de login.
+DICAS = {
+    "reddit": DICA_REDDIT,
+    "linkedin": "o LinkedIn não deixou ler o post; para guardar o conteúdo, mande um print dele (com o link na legenda)",
+}
 
 
 def process(queue: Queue, settings: Settings, item: Item, provider: Provider | None = None) -> Meta:
@@ -71,7 +76,7 @@ def primeira_frase(texto: str, limite: int = 200) -> str:
 
 
 def resposta(meta: Meta) -> str:
-    dica = f"\n{DICA_REDDIT}" if meta.plataforma == "reddit" and meta.pobre else ""
+    dica = f"\n{DICAS[meta.plataforma]}" if meta.plataforma in DICAS and meta.pobre else ""
     if not meta.categoria:
         return f"salvo (sem IA): {meta.titulo}{dica}"
     texto = f"salvo em {meta.categoria}: {meta.titulo}\n{primeira_frase(meta.resumo)}\nid: {meta.id}"
@@ -104,7 +109,7 @@ def run_once(queue: Queue, settings: Settings, provider: Provider | None = None)
         failed = queue.fail(item.id, str(e))
         log.warning("falha #%s (tentativa %s): %s", item.id, failed.tentativas, e)
         if failed.status == FALHOU:
-            dica = f"\n{DICA_REDDIT}" if item.plataforma == "reddit" else ""
+            dica = f"\n{DICAS[item.plataforma]}" if item.plataforma in DICAS else ""
             notify(settings, item, f"não consegui salvar: {item.url_canonica}\n{str(e)[:200]}{dica}")
     else:
         queue.set_resposta(item.id, notify(settings, item, resposta(meta)))

@@ -13,7 +13,7 @@
 </p>
 
 Kora é um bot do Telegram que transforma links soltos em notas organizadas no seu vault do Obsidian.
-Você manda o link de um Reel, TikTok, tweet, post do Reddit, vídeo ou artigo; a Kora baixa o que for preciso, transcreve o
+Você manda o link de um Reel, TikTok, tweet, post do Reddit ou do LinkedIn, vídeo ou artigo; a Kora baixa o que for preciso, transcreve o
 áudio, pede a uma IA um resumo e uma categoria e grava uma nota pronta para consultar (e para os seus
 assistentes de IA consultarem).
 
@@ -69,6 +69,7 @@ O vault é a fonte da verdade: nada importante fica só no banco. A fila SQLite 
 | **TikTok (vídeo)** | autor, legenda | transcrição do áudio | exige o `curl_cffi` (já incluído): o TikTok bloqueia clientes sem impersonação |
 | **X / Twitter** | autor, data, **texto completo** | transcrição do vídeo ou texto lido das fotos (OCR) | o `yt-dlp` corta tweets longos; o texto inteiro vem da API pública FixTweet |
 | **Reddit** | título, autor, subreddit, data, texto do post | texto da página citada, transcrição do vídeo, texto das imagens (OCR) ou, na falta, os 5 comentários principais | lido pelo JSON público (`/comments/<id>.json`); link de comentário vira o post. **O Reddit costuma bloquear essa leitura (403)** e não libera mais apps novos da Data API fora de moderação; aí cai para o `yt-dlp` (vídeos, que também passou a pedir login) e para o **oEmbed oficial**, que dá título, autor e subreddit, sem o texto. O bot então sugere mandar um **print do post** com o link na legenda, que vira nota completa pelo OCR |
+| **LinkedIn** | autor, data, **texto completo do post** | texto da página citada, se o post for curto | lido do JSON-LD da página pública, sem login. Links `lnkd.in` do post viram o endereço real. `/posts/…` e `/feed/update/urn:li:activity:…` são o mesmo post. Se o LinkedIn mostrar a tela de login, o bot sugere mandar um print. As imagens do post ainda não são lidas |
 | **Artigos e páginas** | título, autor, data | texto do artigo | extraído com `trafilatura`; sem texto suficiente, cai para o título e a descrição |
 | **YouTube** | título, canal, descrição | legenda do site ou transcrição | o YouTube pode pedir login (anti-bot) e a Kora ainda não usa cookies; veja [limitações](#limitações-conhecidas) |
 | **Prints e fotos enviados direto** | legenda da mensagem | texto lido da imagem (OCR) | a imagem sempre fica na nota; com `IMAGENS_VISAO` o modelo também descreve o que ela mostra. Links na legenda viram notas próprias |

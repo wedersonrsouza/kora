@@ -20,6 +20,12 @@ Todas as mudanças relevantes do projeto ficam aqui. O formato segue o
 - Reddit bloqueado ainda gera nota útil: o oEmbed oficial (`/oembed?url=…`, feito para sites incorporarem posts)
   responde quando o JSON e o `yt-dlp` não, e traz título, autor e subreddit. A nota sai sem o texto do post, e o
   bot continua sugerindo o print.
+- Posts do LinkedIn como plataforma própria (`linkedin`). O texto vem do JSON-LD da página pública, sem login,
+  com autor e data. Antes o extrator genérico repetia o post em "Legenda original" e "Conteúdo" e deixava
+  sobras como "See more comments". Links `lnkd.in` do post viram o endereço real, lido da página de aviso
+  de link externo. `/posts/<slug>-activity-<id>` e `/feed/update/urn:li:activity:<id>` são o mesmo post, com URL
+  canônica `https://www.linkedin.com/feed/update/urn:li:activity:<id>`. A tela de login conta como bloqueio,
+  e o bot sugere mandar um print.
 
 ### Corrigido
 

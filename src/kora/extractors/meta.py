@@ -2,7 +2,7 @@ import hashlib
 import re
 from dataclasses import dataclass, field
 
-from . import article, fallback, reddit, ytdlp
+from . import article, fallback, linkedin, reddit, ytdlp
 
 
 MIN_DESCRICAO = 200  # abaixo disso, sem transcrição/artigo/imagens, a nota é marcada `conteudo: pobre`
@@ -68,6 +68,9 @@ def _fontes(plataforma: str):
         # O JSON traz texto e comentários; o yt-dlp acha vídeo; bloqueados os dois, o oEmbed oficial ainda dá
         # título, autor e subreddit.
         return [reddit.extract, ytdlp.extract, reddit.oembed, fallback.web]
+    if plataforma == "linkedin":
+        # O JSON-LD da página pública traz o post inteiro; sem ele (tela de login), as og:tags dão o mínimo.
+        return [linkedin.extract, fallback.web]
     return [ytdlp.extract, lambda url: fallback.extract(url, plataforma)]
 
 

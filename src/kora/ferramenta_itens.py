@@ -18,7 +18,7 @@ MAX_FERRAMENTAS = 8
 # Categorias em que "ferramenta" não faz sentido (ingredientes, perfis e lojas viravam ferramenta).
 SEM_FERRAMENTAS = {"receitas", "casa", "saúde", "finanças", "humor"}
 # Redes onde o post foi publicado não contam como ferramenta do conteúdo.
-PLATAFORMAS = {"instagram", "tiktok", "x", "twitter", "youtube", "reddit"}
+PLATAFORMAS = {"instagram", "tiktok", "x", "twitter", "youtube", "reddit", "linkedin"}
 # Grafias erradas frequentes (a transcrição do áudio ouve "Claude" como "Cloud").
 CANONICAS = {"cloud code": "Claude Code", "claudecode": "Claude Code", "claude-code": "Claude Code"}
 _URL = re.compile(r"^https?://\S+$", re.I)
