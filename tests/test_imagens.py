@@ -10,7 +10,8 @@ from kora.llm.prompt import user_prompt
 
 @pytest.fixture
 def settings(tmp_path):
-    return Settings(telegram_bot_token="t", telegram_allowed_chat_id=1, vault_path=tmp_path, _env_file=None)
+    return Settings(telegram_bot_token="t", telegram_allowed_chat_id=1, vault_path=tmp_path,
+                    db_path=tmp_path / "q.sqlite", _env_file=None)
 
 
 def foto(caminho, texto):

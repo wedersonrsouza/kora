@@ -17,6 +17,9 @@ Todas as mudanças relevantes do projeto ficam aqui. O formato segue o
 
 ### Corrigido
 
+- Testes gravavam na fila real: o `settings` de `test_imagens.py` não definia `db_path`, e o padrão relativo
+  `data/queue.sqlite` apontava para a fila de quem roda os testes na máquina da Kora (aparecia um item
+  "Carrossel" falso). Agora cada teste roda numa pasta temporária (`tests/conftest.py`), com um teste de guarda.
 - Provedor `openai` com o OpenCode Go: todo pedido dava `400 Bad Request`, porque o Go recusa chamadas sem o
   cabeçalho `x-opencode-session`. Agora, em endereços do `opencode.ai`, cada nota leva um id de sessão próprio
   (as tentativas de formato da mesma nota usam o mesmo id), e todo pedido se identifica como `kora/0.1` no
