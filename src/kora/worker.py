@@ -22,6 +22,8 @@ from .vault import achar_nota, destino, ler_nota, salvar_imagens, tags_existente
 log = logging.getLogger("kora.worker")
 IDLE_SLEEP = 2.0
 ESPERA_RETENTATIVA_MAX = 300.0  # no lote, espera o backoff de itens que falharam se for curto
+# O Reddit bloqueia leitura sem autenticação e não libera mais apps novos fora de moderação; o print passa pelo OCR.
+DICA_REDDIT = "o Reddit não deixou ler o post; para guardar o conteúdo, mande um print dele (com o link na legenda)"
 
 
 def process(queue: Queue, settings: Settings, item: Item, provider: Provider | None = None) -> Meta:
@@ -69,13 +71,14 @@ def primeira_frase(texto: str, limite: int = 200) -> str:
 
 
 def resposta(meta: Meta) -> str:
+    dica = f"\n{DICA_REDDIT}" if meta.plataforma == "reddit" and meta.pobre else ""
     if not meta.categoria:
-        return f"salvo (sem IA): {meta.titulo}"
+        return f"salvo (sem IA): {meta.titulo}{dica}"
     texto = f"salvo em {meta.categoria}: {meta.titulo}\n{primeira_frase(meta.resumo)}\nid: {meta.id}"
     if meta.relacionadas:
         nome = re.sub(r"^\d{4}-\d{2}-\d{2} ", "", meta.relacionadas[0].removeprefix("- [[").removesuffix("]]"))
         texto += f"\nparecida com: {nome}"
-    return texto
+    return texto + dica
 
 
 def notify(settings: Settings, item: Item, text: str) -> int | None:
@@ -101,7 +104,8 @@ def run_once(queue: Queue, settings: Settings, provider: Provider | None = None)
         failed = queue.fail(item.id, str(e))
         log.warning("falha #%s (tentativa %s): %s", item.id, failed.tentativas, e)
         if failed.status == FALHOU:
-            notify(settings, item, f"não consegui salvar: {item.url_canonica}\n{str(e)[:200]}")
+            dica = f"\n{DICA_REDDIT}" if item.plataforma == "reddit" else ""
+            notify(settings, item, f"não consegui salvar: {item.url_canonica}\n{str(e)[:200]}{dica}")
     else:
         queue.set_resposta(item.id, notify(settings, item, resposta(meta)))
     return True

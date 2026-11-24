@@ -14,6 +14,9 @@ Todas as mudanças relevantes do projeto ficam aqui. O formato segue o
   legendas; vídeo é transcrito; imagem e galeria passam pelo OCR. Os 5 comentários principais (sem fixados,
   removidos e AutoModerator) viram a seção `## Comentários` quando nenhuma outra fonte trouxe texto. A URL
   canônica fica `https://www.reddit.com/r/<sub>/comments/<id>`: slug, comentário e rastreio não duplicam o post.
+- Aviso no bot quando o Reddit não deixa ler o post (o JSON público costuma dar 403, e a Data API não libera
+  mais apps novos fora de moderação): a resposta de nota sem texto, ou de falha definitiva, sugere mandar um
+  print do post com o link na legenda.
 
 ### Corrigido
 

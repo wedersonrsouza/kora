@@ -219,3 +219,41 @@ def test_fetch_meta_leva_os_comentarios(monkeypatch):
     from kora.extractors import meta as modulo
     monkeypatch.setattr(reddit, "extract", lambda url: {"titulo": "T", "descricao": "d", "comentarios": "u/a (1): x"})
     assert modulo.fetch_meta("https://www.reddit.com/comments/abc123", "reddit").comentarios == "u/a (1): x"
+
+
+# --- aviso no bot quando o Reddit bloqueia ---
+
+def test_resposta_sugere_print_quando_reddit_vem_sem_texto():
+    from kora import worker
+    pobre = Meta(url="https://www.reddit.com/comments/abc123", plataforma="reddit", titulo="t", categoria="IA",
+                 resumo="Resumo curto.")
+    assert worker.DICA_REDDIT in worker.resposta(pobre)
+    sem_ia = Meta(url="https://www.reddit.com/comments/abc123", plataforma="reddit", titulo="t")
+    assert worker.DICA_REDDIT in worker.resposta(sem_ia)
+
+
+def test_resposta_sem_dica_quando_ha_texto_ou_nao_e_reddit():
+    from kora import worker
+    lido = Meta(url="u", plataforma="reddit", titulo="t", categoria="IA", resumo="R.", conteudo="comentários",
+                conteudo_tipo="comentarios")
+    outro = Meta(url="u", plataforma="x", titulo="t", categoria="IA", resumo="R.")
+    assert worker.DICA_REDDIT not in worker.resposta(lido)
+    assert worker.DICA_REDDIT not in worker.resposta(outro)
+
+
+def test_falha_definitiva_no_reddit_tambem_sugere_print(tmp_path, monkeypatch):
+    from kora import worker
+    from kora.db import Queue
+    s = Settings(telegram_bot_token="t", telegram_allowed_chat_id=1, vault_path=tmp_path,
+                 db_path=tmp_path / "q.sqlite", _env_file=None)
+    q = Queue(s.db_path)
+    q.enqueue("https://www.reddit.com/comments/abc123", "https://www.reddit.com/comments/abc123", "reddit",
+              chat_id=1, message_id=2)
+    monkeypatch.setattr(worker, "process", lambda *a: (_ for _ in ()).throw(RuntimeError("403 Forbidden")))
+    monkeypatch.setattr(q, "fail", lambda item_id, erro: q.get(item_id).__class__(
+        **{**q.get(item_id).__dict__, "status": worker.FALHOU, "tentativas": 3}))
+    enviados = []
+    monkeypatch.setattr(worker, "notify", lambda settings, item, texto: enviados.append(texto))
+    worker.run_once(q, s)
+    assert enviados and worker.DICA_REDDIT in enviados[0]
+    q.close()
