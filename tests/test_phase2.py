@@ -97,10 +97,8 @@ def test_attach_transcript_transcribes_and_cleans_audio(monkeypatch, settings):
     seen = {}
 
     def fake_download(url, directory):
-        f = directory / "audio.mp3"
-        f.write_bytes(b"x")
         seen["dir"] = directory
-        return f
+        return com_audio(directory / "audio.wav")
 
     monkeypatch.setattr(media.ytdlp, "download_audio", fake_download)
     monkeypatch.setattr(media, "transcribe", lambda audio, model, lang: "olá\nmundo")
@@ -129,6 +127,48 @@ def test_attach_transcript_skips_long_and_swallows_errors(monkeypatch, settings)
     texto = Meta(url="u", plataforma="web", titulo="t", conteudo="artigo", conteudo_tipo="artigo", tem_midia=True)
     media.attach_transcript(texto, settings)
     assert texto.conteudo == "artigo"
+
+
+def so_video(caminho):
+    """MP4 de verdade com uma faixa de vídeo e nenhuma de áudio (como o vídeo de fundo de uma página)."""
+    import av
+    import numpy as np
+    with av.open(str(caminho), "w") as saida:
+        faixa = saida.add_stream("mpeg4", rate=5)
+        faixa.width, faixa.height = 32, 32
+        for _ in range(3):
+            quadro = av.VideoFrame.from_ndarray(np.zeros((32, 32, 3), dtype=np.uint8), format="rgb24")
+            saida.mux(faixa.encode(quadro))
+        saida.mux(faixa.encode())
+    return caminho
+
+
+def com_audio(caminho):
+    import wave
+    with wave.open(str(caminho), "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(16000)
+        w.writeframes(b"\0\0" * 1600)
+    return caminho
+
+
+def test_tem_audio(tmp_path):
+    from kora.transcribe import tem_audio
+    assert tem_audio(com_audio(tmp_path / "a.wav"))
+    assert not tem_audio(so_video(tmp_path / "v.mp4"))
+    (tmp_path / "lixo.webm").write_bytes(b"nada")
+    assert not tem_audio(tmp_path / "lixo.webm")
+
+
+def test_video_sem_faixa_de_audio_nao_transcreve_nem_vira_traceback(monkeypatch, settings, caplog):
+    """Página com vídeo de fundo mudo: o Whisper levantava IndexError e o log ganhava um traceback."""
+    monkeypatch.setattr(media.ytdlp, "download_audio", lambda url, d: so_video(d / "audio.mp4"))
+    monkeypatch.setattr(media, "transcribe", lambda *a: pytest.fail("não devia transcrever"))
+    meta = video()
+    with caplog.at_level("INFO", logger="kora.media"):
+        media.attach_transcript(meta, settings)
+    assert meta.conteudo == ""
+    assert not any(r.exc_info for r in caplog.records)
+    assert any("sem faixa de áudio" in r.getMessage() for r in caplog.records)
 
 
 def test_render_sections():

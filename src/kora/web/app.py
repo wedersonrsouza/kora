@@ -258,7 +258,8 @@ async def api_testar(req: Request):
              "anthropic_model": env.get("ANTHROPIC_MODEL"), "deepseek_model": env.get("DEEPSEEK_MODEL"),
              "ollama_model": env.get("OLLAMA_MODEL"), "ollama_base_url": env.get("OLLAMA_BASE_URL"),
              "openai_api_key": env.get("OPENAI_API_KEY"), "openai_model": env.get("OPENAI_MODEL"),
-             "openai_base_url": env.get("OPENAI_BASE_URL"), "openai_visao": env.get("OPENAI_VISAO")}
+             "openai_base_url": env.get("OPENAI_BASE_URL"), "openai_visao": env.get("OPENAI_VISAO"),
+             "openai_raciocinio": env.get("OPENAI_RACIOCINIO")}
     # Teste lento (modelo local carregando): fora do loop.
     passo = await asyncio.to_thread(ajustes.testar_conexao, str(corpo.get("provedor", "")), sobre)
     return JSONResponse(passo.__dict__)

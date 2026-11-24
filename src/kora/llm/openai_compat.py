@@ -18,6 +18,7 @@ import httpx
 
 from .base import Provider, ProviderError
 
+MAX_TOKENS = 16000  # modelos que raciocinam gastam 3 a 4 mil tokens antes do JSON
 MODOS = ("json_schema", "json_object", "texto")
 CERCA = re.compile(r"^```(?:json)?\s*(.*?)\s*```$", re.DOTALL)
 USER_AGENT = "kora/0.1"  # o OpenCode pede um nome próprio, não o do httpx
@@ -27,8 +28,9 @@ class OpenAICompatProvider(Provider):
     name = "openai"
 
     def __init__(self, model: str, base_url: str, timeout: float, api_key: str = "", visao: bool = False,
-                 client: httpx.Client | None = None):
+                 raciocinio: str = "", client: httpx.Client | None = None):
         self.model = model
+        self.raciocinio = raciocinio  # `reasoning_effort`; vazio = o padrão do servidor
         self.base_url = base_url.rstrip("/")
         self.suporta_visao = visao  # nem todo modelo aceita imagem; quem sabe é o usuário
         self._headers = {"User-Agent": USER_AGENT}
@@ -51,8 +53,10 @@ class OpenAICompatProvider(Provider):
             "model": self.model,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": conteudo}],
             "temperature": 0.2,
-            "max_tokens": 4096,
+            "max_tokens": MAX_TOKENS,
         }
+        if self.raciocinio:
+            corpo["reasoning_effort"] = self.raciocinio
         if modo == "json_schema":
             corpo["response_format"] = {"type": "json_schema",
                                         "json_schema": {"name": "nota", "schema": schema, "strict": False}}

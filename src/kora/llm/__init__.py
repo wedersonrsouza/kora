@@ -28,7 +28,8 @@ def build_provider(s: Settings) -> Provider | None:
         _exigir(nome, "OPENAI_MODEL", s.openai_model)
         _exigir(nome, "OPENAI_BASE_URL", s.openai_base_url)
         return OpenAICompatProvider(s.openai_model, s.openai_base_url, s.llm_timeout,
-                                    api_key=s.openai_api_key, visao=s.openai_visao)
+                                    api_key=s.openai_api_key, visao=s.openai_visao,
+                                    raciocinio=s.openai_raciocinio)
     raise ValueError(f"LLM_PROVIDER inválido: {nome!r} (use {', '.join(PROVEDORES)} ou deixe vazio)")
 
 

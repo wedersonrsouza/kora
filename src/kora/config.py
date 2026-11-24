@@ -30,6 +30,7 @@ class Settings(BaseSettings):
     openai_model: str = ""
     openai_api_key: str = ""
     openai_visao: bool = False  # o modelo aceita imagens (prints e carrosséis vão junto)
+    openai_raciocinio: str = ""  # reasoning_effort: none, low, medium, high; vazio = padrão do servidor
     ollama_timeout: float = 300.0  # modelo local pode precisar carregar na memória
     whisper_model: str = "small"
     whisper_language: str = ""  # vazio = detectar o idioma

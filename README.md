@@ -224,6 +224,7 @@ só para o índice `Salvos.md`.
 | `WHISPER_MODEL` | `small` | Modelo do `faster-whisper` (CPU, `int8`) |
 | `WHISPER_LANGUAGE` | vazio | Vazio detecta o idioma; ou `pt`, `en`… |
 | `MAX_AUDIO_MINUTES` | `30` | Acima disso, só a legenda |
+| `OPENAI_RACIOCINIO` | vazio | `reasoning_effort` do provedor `openai`: `none` desliga o raciocínio (nota várias vezes mais rápida), `low`, `medium`, `high`. Vazio usa o padrão do servidor e não manda o campo |
 | `IMAGENS_LER` | `true` | Lê o texto das imagens de posts de foto e carrosséis (OCR local, imagens descartadas depois) |
 | `IMAGENS_MAX` | `10` | Máximo de imagens lidas por post |
 | `IMAGENS_COOKIES` | vazio | Caminho de um `cookies.txt` do Instagram (carrossel completo exige login) |
@@ -243,7 +244,7 @@ vira `outros`, tags são normalizadas e resumo vazio é rejeitado.
 | `anthropic` | SDK oficial, com *structured outputs* (JSON Schema) | `claude-haiku-5-5` | Pago, por token. Tende a acertar mais a categoria |
 | `deepseek` | API compatível com OpenAI, modo JSON | `deepseek-flash` | Pago, mais barato. O modo JSON às vezes devolve vazio; a nota fica pendente |
 | `ollama` | `/api/chat` com schema | `gemma4` | Grátis e local; mais lento e menos preciso na categoria |
-| `openai` | Qualquer API no padrão OpenAI (`/chat/completions`) | definido em `OPENAI_MODEL` | OpenAI, OpenRouter, Groq, LM Studio, vLLM, llama.cpp server… Tenta `json_schema`, cai para `json_object` e por fim para o schema no prompt, e lembra o que o servidor aceitou. Chave opcional; `OPENAI_VISAO=true` manda as imagens. No OpenCode Go use `https://opencode.ai/inference/go/v1` (a Kora manda o `x-opencode-session` que ele exige) e um modelo que aceite `chat-completions` |
+| `openai` | Qualquer API no padrão OpenAI (`/chat/completions`) | definido em `OPENAI_MODEL` | OpenAI, OpenRouter, Groq, LM Studio, vLLM, llama.cpp server… Tenta `json_schema`, cai para `json_object` e por fim para o schema no prompt, e lembra o que o servidor aceitou. Chave opcional; `OPENAI_VISAO=true` manda as imagens. No OpenCode Go use `https://opencode.ai/inference/go/v1` (a Kora manda o `x-opencode-session` que ele exige) e um modelo que aceite `chat-completions`. Em modelos que raciocinam, `OPENAI_RACIOCINIO=none` deixa cada nota de 4 a 5 vezes mais rápida |
 
 Exemplo com o OpenRouter:
 

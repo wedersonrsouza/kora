@@ -15,6 +15,7 @@ ENV = Path(".env")
 DROPIN = Path.home() / ".config/systemd/user" / f"{TIMER}.d" / "intervalo.conf"
 
 WHISPER_MODELOS = ("tiny", "base", "small", "medium", "large-v3")
+RACIOCINIOS = ("", "none", "low", "medium", "high")
 # Chaves de API: o painel grava mas nunca devolve o valor.
 SEGREDOS = {"ANTHROPIC_API_KEY", "DEEPSEEK_API_KEY", "OPENAI_API_KEY"}
 TEXTOS = {"ANTHROPIC_MODEL", "DEEPSEEK_MODEL", "OLLAMA_MODEL", "OLLAMA_BASE_URL", "OPENAI_MODEL", "OPENAI_BASE_URL",
@@ -22,7 +23,7 @@ TEXTOS = {"ANTHROPIC_MODEL", "DEEPSEEK_MODEL", "OLLAMA_MODEL", "OLLAMA_BASE_URL"
 BOOLEANOS = {"OPENAI_VISAO"}
 ACESSO = {"WEB_HOSTS", "WEB_ALLOWED_USERS"}
 INTEIROS = {"MAX_AUDIO_MINUTES": (1, 600), "LLM_MAX_CHARS": (1000, 100000), "LLM_TIMEOUT": (5, 600)}
-CAMPOS = SEGREDOS | TEXTOS | BOOLEANOS | ACESSO | INTEIROS.keys() | {"LLM_PROVIDER", "WHISPER_MODEL"}
+CAMPOS = SEGREDOS | TEXTOS | BOOLEANOS | ACESSO | INTEIROS.keys() | {"LLM_PROVIDER", "WHISPER_MODEL", "OPENAI_RACIOCINIO"}
 
 
 class ErroDeAjuste(ValueError):
@@ -81,6 +82,10 @@ def validar(entrada: dict) -> dict[str, str]:
             raise ErroDeAjuste(f"Modelo de transcrição inválido: {valor}")
         if chave == "OLLAMA_BASE_URL" and not re.match(r"^https?://\S+$", valor):
             raise ErroDeAjuste("O endereço do Ollama deve começar com http:// ou https://")
+        if chave == "OPENAI_RACIOCINIO":
+            valor = valor.lower()
+            if valor not in RACIOCINIOS:
+                raise ErroDeAjuste("Raciocínio deve ser vazio, none, low, medium ou high")
         if chave == "OPENAI_BASE_URL" and not re.match(r"^https?://\S+$", valor):
             raise ErroDeAjuste("O endereço da API deve começar com http:// ou https://")
         if chave in BOOLEANOS:
@@ -123,6 +128,7 @@ def estado(settings: Settings) -> dict:
         "openai_model": settings.openai_model,
         "openai_base_url": settings.openai_base_url,
         "openai_visao": settings.openai_visao,
+        "openai_raciocinio": settings.openai_raciocinio,
         "chaves": {k: bool(env.get(k)) for k in sorted(SEGREDOS)},
         "web_hosts": settings.web_hosts,
         "web_allowed_users": settings.web_allowed_users,

@@ -66,6 +66,15 @@
             <option value="true" {% if a.openai_visao %}selected{% endif %}>Sim, mandar prints e carrosséis</option>
           </select>
         </div>
+        <div class="campo">
+          <label for="c-OPENAI_RACIOCINIO">Raciocínio do modelo</label>
+          <select id="c-OPENAI_RACIOCINIO" name="OPENAI_RACIOCINIO">
+            {% for valor, rotulo in [("", "Padrão do servidor"), ("none", "Desligado (mais rápido)"), ("low", "Baixo"), ("medium", "Médio"), ("high", "Alto")] %}
+            <option value="{{ valor }}" {% if a.openai_raciocinio == valor %}selected{% endif %}>{{ rotulo }}</option>
+            {% endfor %}
+          </select>
+          <small>Para resumir links o raciocínio quase não ajuda e deixa cada nota várias vezes mais lenta.</small>
+        </div>
       </div>
 
       <div class="teste">

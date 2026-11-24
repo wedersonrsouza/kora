@@ -6,7 +6,7 @@ from .config import Settings
 from . import ocr
 from .extractors import article, imagens, legendas, ytdlp
 from .extractors.meta import Meta
-from .transcribe import transcribe
+from .transcribe import tem_audio, transcribe
 from .urls import extract_urls, platform_of
 
 log = logging.getLogger("kora.media")
@@ -31,6 +31,9 @@ def attach_transcript(meta: Meta, settings: Settings) -> None:
     try:
         with tempfile.TemporaryDirectory(prefix="kora-") as tmp:  # o áudio some junto com a pasta
             audio = ytdlp.download_audio(meta.url, Path(tmp))
+            if not tem_audio(audio):
+                log.info("mídia sem faixa de áudio; sem transcrição: %s", meta.url)
+                return
             meta.conteudo = transcribe(audio, settings.whisper_model, settings.whisper_language)
             meta.conteudo_tipo = "transcricao"
     except Exception:

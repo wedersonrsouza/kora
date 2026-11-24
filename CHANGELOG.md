@@ -17,6 +17,12 @@ Todas as mudanças relevantes do projeto ficam aqui. O formato segue o
 
 ### Corrigido
 
+- Notas sem IA com modelos que raciocinam (`ProviderError: resposta truncada (max_tokens)`): o raciocínio gastava
+  3 a 4 mil dos 4096 tokens da resposta antes do JSON. O limite do provedor `openai` passa a 16000, e o novo
+  `OPENAI_RACIOCINIO` (aba Ajustes) manda `reasoning_effort`; com `none` o `hy4-flash-free` caiu de ~3.400 tokens
+  de raciocínio e 25 s para 0 e 6 s por nota.
+- Página com vídeo de fundo mudo deixava um traceback do Whisper (`IndexError`) no log: a Kora agora confere se
+  o arquivo baixado tem faixa de áudio e, sem ela, só avisa numa linha e segue sem transcrição.
 - Testes gravavam na fila real: o `settings` de `test_imagens.py` não definia `db_path`, e o padrão relativo
   `data/queue.sqlite` apontava para a fila de quem roda os testes na máquina da Kora (aparecia um item
   "Carrossel" falso). Agora cada teste roda numa pasta temporária (`tests/conftest.py`), com um teste de guarda.

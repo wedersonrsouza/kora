@@ -95,6 +95,21 @@ def test_opencode_recebe_uma_sessao_por_nota():
     assert sessoes[2] != sessoes[0]  # nota nova, sessão nova
 
 
+def test_limite_de_saida_cabe_o_raciocinio():
+    """Modelos que raciocinam gastam 3 a 4 mil tokens antes do JSON; 4096 cortava a resposta."""
+    vistos = []
+    provider(lambda req: vistos.append(req) or resposta('{"ok": true}')).complete("s", "u", SCHEMA)
+    assert json.loads(vistos[0].content)["max_tokens"] >= 16000
+
+
+def test_raciocinio_so_vai_quando_configurado():
+    vistos = []
+    provider(lambda req: vistos.append(req) or resposta('{"ok": true}')).complete("s", "u", SCHEMA)
+    provider(lambda req: vistos.append(req) or resposta('{"ok": true}'), raciocinio="none").complete("s", "u", SCHEMA)
+    assert "reasoning_effort" not in json.loads(vistos[0].content)
+    assert json.loads(vistos[1].content)["reasoning_effort"] == "none"
+
+
 def test_erro_que_nao_e_de_formato_propaga():
     p = provider(lambda req: httpx.Response(401, json={}))
     with pytest.raises(httpx.HTTPStatusError):
@@ -127,8 +142,10 @@ def settings(tmp_path, **kw):
 
 def test_fabrica(tmp_path):
     p = build_provider(settings(tmp_path, llm_provider="openai", openai_model="gpt-x",
-                                openai_base_url="http://localhost:1234/v1", openai_visao=True))
+                                openai_base_url="http://localhost:1234/v1", openai_visao=True,
+                                openai_raciocinio="none"))
     assert isinstance(p, OpenAICompatProvider) and p.label == "openai/gpt-x" and p.suporta_visao
+    assert p.raciocinio == "none"
     with pytest.raises(ValueError, match="OPENAI_MODEL"):
         build_provider(settings(tmp_path, llm_provider="openai"))
 
@@ -138,6 +155,8 @@ def test_painel_valida_campos_novos():
                             "OPENAI_MODEL": "x", "OPENAI_VISAO": "TRUE", "OPENAI_API_KEY": ""}) == {
         "LLM_PROVIDER": "openai", "OPENAI_BASE_URL": "https://openrouter.ai/api/v1", "OPENAI_MODEL": "x",
         "OPENAI_VISAO": "true"}
-    for ruim in ({"OPENAI_BASE_URL": "openrouter.ai"}, {"OPENAI_VISAO": "talvez"}):
+    assert ajustes.validar({"OPENAI_RACIOCINIO": "None"}) == {"OPENAI_RACIOCINIO": "none"}
+    assert ajustes.validar({"OPENAI_RACIOCINIO": ""}) == {"OPENAI_RACIOCINIO": ""}
+    for ruim in ({"OPENAI_BASE_URL": "openrouter.ai"}, {"OPENAI_VISAO": "talvez"}, {"OPENAI_RACIOCINIO": "pouco"}):
         with pytest.raises(ajustes.ErroDeAjuste):
             ajustes.validar(ruim)
