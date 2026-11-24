@@ -64,6 +64,37 @@ def test_desce_de_modo_quando_o_servidor_recusa_e_lembra():
     assert modos[-1] == "texto" and len(modos) == 4  # já sabe o modo; não tenta os outros de novo
 
 
+def test_user_agent_identifica_a_kora():
+    vistos = []
+    provider(lambda req: vistos.append(req) or resposta('{"ok": true}')).complete("s", "u", SCHEMA)
+    assert vistos[0].headers["user-agent"].startswith("kora/")
+
+
+def test_outros_servidores_nao_recebem_sessao():
+    vistos = []
+    provider(lambda req: vistos.append(req) or resposta('{"ok": true}')).complete("s", "u", SCHEMA)
+    assert "x-opencode-session" not in vistos[0].headers
+
+
+def test_opencode_recebe_uma_sessao_por_nota():
+    """O OpenCode Go recusa pedidos sem `x-opencode-session` (400 MissingSessionID)."""
+    sessoes = []
+
+    def handler(req):
+        sessoes.append(req.headers.get("x-opencode-session"))
+        if json.loads(req.content).get("response_format", {}).get("type") == "json_schema":
+            return httpx.Response(400, json={})
+        return resposta('{"ok": true}')
+
+    p = OpenAICompatProvider("m", "https://opencode.ai/inference/go/v1", 5,
+                             client=httpx.Client(transport=httpx.MockTransport(handler)))
+    p.complete("s", "nota 1", SCHEMA)
+    p.complete("s", "nota 2", SCHEMA)
+    assert all(sessoes) and len(sessoes) == 3
+    assert sessoes[0] == sessoes[1]  # as tentativas de formato da mesma nota são uma conversa só
+    assert sessoes[2] != sessoes[0]  # nota nova, sessão nova
+
+
 def test_erro_que_nao_e_de_formato_propaga():
     p = provider(lambda req: httpx.Response(401, json={}))
     with pytest.raises(httpx.HTTPStatusError):

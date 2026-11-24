@@ -4,10 +4,15 @@ vLLM, llama.cpp server, LocalAI...
 Os servidores variam no que aceitam em `response_format`. O provedor tenta do mais rígido para o mais solto
 (`json_schema` → `json_object` → sem formato, com o schema descrito no prompt) e lembra o primeiro que
 o servidor aceitou, para não errar de novo nas próximas notas.
+
+O OpenCode Go recusa pedidos sem `x-opencode-session` (um id estável por conversa); para ele, cada nota é
+uma conversa.
 """
 import base64
 import json
 import re
+import uuid
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -15,6 +20,7 @@ from .base import Provider, ProviderError
 
 MODOS = ("json_schema", "json_object", "texto")
 CERCA = re.compile(r"^```(?:json)?\s*(.*?)\s*```$", re.DOTALL)
+USER_AGENT = "kora/0.1"  # o OpenCode pede um nome próprio, não o do httpx
 
 
 class OpenAICompatProvider(Provider):
@@ -25,7 +31,11 @@ class OpenAICompatProvider(Provider):
         self.model = model
         self.base_url = base_url.rstrip("/")
         self.suporta_visao = visao  # nem todo modelo aceita imagem; quem sabe é o usuário
-        self._headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
+        self._headers = {"User-Agent": USER_AGENT}
+        if api_key:
+            self._headers["Authorization"] = f"Bearer {api_key}"
+        host = (urlsplit(self.base_url).hostname or "").lower()
+        self._sessao = host == "opencode.ai" or host.endswith(".opencode.ai")
         self._client = client or httpx.Client(timeout=timeout)
         self._modo: str | None = None  # descoberto na primeira chamada
 
@@ -52,8 +62,9 @@ class OpenAICompatProvider(Provider):
 
     def complete(self, system: str, user: str, schema: dict, imagens: list[bytes] | None = None) -> str:
         modos = [self._modo] if self._modo else list(MODOS)
+        headers = {**self._headers, "x-opencode-session": uuid.uuid4().hex} if self._sessao else self._headers
         for i, modo in enumerate(modos):
-            r = self._client.post(f"{self.base_url}/chat/completions", headers=self._headers,
+            r = self._client.post(f"{self.base_url}/chat/completions", headers=headers,
                                   json=self._corpo(system, user, schema, imagens, modo))
             # 400/422 costuma ser "não conheço esse response_format": tenta o próximo modo.
             if r.status_code in (400, 422) and i < len(modos) - 1:

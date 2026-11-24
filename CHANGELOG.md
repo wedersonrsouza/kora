@@ -17,6 +17,10 @@ Todas as mudanças relevantes do projeto ficam aqui. O formato segue o
 
 ### Corrigido
 
+- Provedor `openai` com o OpenCode Go: todo pedido dava `400 Bad Request`, porque o Go recusa chamadas sem o
+  cabeçalho `x-opencode-session`. Agora, em endereços do `opencode.ai`, cada nota leva um id de sessão próprio
+  (as tentativas de formato da mesma nota usam o mesmo id), e todo pedido se identifica como `kora/0.1` no
+  `User-Agent`.
 - O intervalo gravado pela interface deixava o timer dos lotes sem agendamento: o drop-in tinha dois
   resets (`OnActiveSec=` e `OnUnitInactiveSec=`) e cada um zera todos os `On*Sec` do timer, então o
   `OnActiveSec` sumia e a fila parava. Agora há um único reset antes dos valores.

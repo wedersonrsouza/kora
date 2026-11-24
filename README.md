@@ -243,7 +243,7 @@ vira `outros`, tags são normalizadas e resumo vazio é rejeitado.
 | `anthropic` | SDK oficial, com *structured outputs* (JSON Schema) | `claude-haiku-5-5` | Pago, por token. Tende a acertar mais a categoria |
 | `deepseek` | API compatível com OpenAI, modo JSON | `deepseek-flash` | Pago, mais barato. O modo JSON às vezes devolve vazio; a nota fica pendente |
 | `ollama` | `/api/chat` com schema | `gemma4` | Grátis e local; mais lento e menos preciso na categoria |
-| `openai` | Qualquer API no padrão OpenAI (`/chat/completions`) | definido em `OPENAI_MODEL` | OpenAI, OpenRouter, Groq, LM Studio, vLLM, llama.cpp server… Tenta `json_schema`, cai para `json_object` e por fim para o schema no prompt, e lembra o que o servidor aceitou. Chave opcional; `OPENAI_VISAO=true` manda as imagens |
+| `openai` | Qualquer API no padrão OpenAI (`/chat/completions`) | definido em `OPENAI_MODEL` | OpenAI, OpenRouter, Groq, LM Studio, vLLM, llama.cpp server… Tenta `json_schema`, cai para `json_object` e por fim para o schema no prompt, e lembra o que o servidor aceitou. Chave opcional; `OPENAI_VISAO=true` manda as imagens. No OpenCode Go use `https://opencode.ai/inference/go/v1` (a Kora manda o `x-opencode-session` que ele exige) e um modelo que aceite `chat-completions` |
 
 Exemplo com o OpenRouter:
 
