@@ -51,6 +51,7 @@
     <section>
       <h2>Plataforma</h2>
       <ul>
+        <li><a href="{{ link(p='') }}" {% if not f.plataforma %}aria-current="true"{% endif %}><span class="rot">Todas</span><span class="n">{{ fac.total }}</span></a></li>
         {% for nome, n in fac.plataformas %}
         <li><a href="{{ link(p='' if f.plataforma == nome else nome) }}" {% if f.plataforma == nome %}aria-current="true"{% endif %}><span class="rot">{{ nome }}</span><span class="n">{{ n }}</span></a></li>
         {% endfor %}

@@ -394,3 +394,13 @@ def test_nota_sem_capa_continua_com_o_sigilo(s, c):
 @pytest.mark.parametrize("nome", ["../Salvos.md", "k1234abcd.md", "x.webp", "k1234abcd.webp.svg", "kzzzzzzzz.svg"])
 def test_rota_da_capa_so_serve_capas(s, c, nome):
     assert c.get(f"/capa/{nome}").status_code == 404
+
+
+def test_plataforma_tem_todas_que_tira_o_filtro(s, c):
+    nota(s, "Um", "IA", plataforma="x")
+    nota(s, "Dois", "IA", plataforma="youtube")
+    filtrado = c.get("/", params={"p": "youtube", "c": "IA"}).text
+    plataformas = filtrado.split("<h2>Plataforma</h2>", 1)[1].split("</section>", 1)[0]
+    assert 'href="/?c=IA"' in plataformas and ">Todas<" in plataformas
+    sem_filtro = c.get("/").text.split("<h2>Plataforma</h2>", 1)[1].split("</section>", 1)[0]
+    assert re.search(r'<a href="/"\s+aria-current="true"><span class="rot">Todas</span>', sem_filtro)

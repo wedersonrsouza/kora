@@ -8,6 +8,7 @@ Todas as mudanças relevantes do projeto ficam aqui. O formato segue o
 
 ### Adicionado
 
+- Filtro "Todas" em Plataforma, na galeria, como já existia em Categorias: tira o filtro de plataforma e mantém os outros.
 - Capas: cada nota guarda a imagem principal do link em `_anexos/capas/<id>.webp` (reduzida a 640 px) e a aponta
   em `capa:` no frontmatter. A imagem vem da página (`og:image`), da miniatura do vídeo (YouTube, Instagram,
   TikTok), da foto do tweet, da imagem do post (LinkedIn, Reddit) ou do próprio print. A imagem é baixada, e não
