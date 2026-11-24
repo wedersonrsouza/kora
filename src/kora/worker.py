@@ -15,6 +15,7 @@ from .logs import configurar
 from .llm import Provider, build_provider
 from .relacionadas import carregar, linha, parecidas
 from .media import attach_imagens, attach_link, attach_transcript
+from .prints import eh_print, meta_do_print
 from .telegram_api import send_message
 from .vault import achar_nota, destino, ler_nota, salvar_imagens, tags_existentes, write_note
 
@@ -25,10 +26,13 @@ ESPERA_RETENTATIVA_MAX = 300.0  # no lote, espera o backoff de itens que falhara
 
 def process(queue: Queue, settings: Settings, item: Item, provider: Provider | None = None) -> Meta:
     """Extrai, classifica e grava a nota. Sem IA, ela fica em _inbox com status pendente."""
-    meta = fetch_meta(item.url_canonica, item.plataforma)
-    attach_transcript(meta, settings)
-    attach_imagens(meta, settings, guardar=bool(item.guardar_imagens))
-    attach_link(meta)
+    if eh_print(item):
+        meta = meta_do_print(item, settings)
+    else:
+        meta = fetch_meta(item.url_canonica, item.plataforma)
+        attach_transcript(meta, settings)
+        attach_imagens(meta, settings, guardar=bool(item.guardar_imagens))
+        attach_link(meta)
     anterior = achar_nota(settings.saved_dir, item.url_canonica, item.nota_path)
     if anterior:  # refazer a nota (ex.: pediu as imagens depois): mantém a data de criação e as imagens já guardadas
         antigo, _ = ler_nota(anterior)

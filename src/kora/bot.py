@@ -11,6 +11,7 @@ from .logs import configurar
 from .status import texto_status
 from .correcao import corrigir_categoria, pedido_de_categoria
 from .db import CONCLUIDO, FALHOU, NA_FILA, Queue
+from .prints import PLATAFORMA as PLATAFORMA_PRINT, url_do_print
 from .urls import canonicalize, extract_urls, needs_resolution, platform_of, quer_imagens, resolve_redirects
 
 log = logging.getLogger("kora.bot")
@@ -54,6 +55,56 @@ async def on_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None
         else:
             replies.append(f"já está na fila: {canonica}")
     await msg.reply_text("\n".join(replies), disable_web_page_preview=True)
+
+
+def _imagem(msg):
+    """(file_id, file_unique_id) da imagem da mensagem: a maior versão da foto ou o arquivo de imagem."""
+    if msg.photo:
+        foto = msg.photo[-1]  # o Telegram manda várias resoluções; a última é a maior
+        return foto.file_id, foto.file_unique_id
+    doc = msg.document
+    if doc and (doc.mime_type or "").startswith("image/"):
+        return doc.file_id, doc.file_unique_id
+    return None
+
+
+async def on_imagem(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    """Print ou foto enviada direto: entra na fila como item próprio. Links na legenda entram também."""
+    msg = update.effective_message
+    achada = _imagem(msg)
+    if not achada:
+        return
+    file_id, unico = achada
+    queue: Queue = context.application.bot_data["queue"]
+    legenda = msg.caption or ""
+    url = url_do_print(unico)
+    item, created = queue.enqueue(url, url, PLATAFORMA_PRINT, chat_id=msg.chat_id, message_id=msg.message_id,
+                                  arquivo_id=file_id, legenda=legenda)
+    if created:
+        resposta = "print na fila"
+    elif item.status == CONCLUIDO:
+        resposta = f"print já salvo: {item.titulo}"
+    elif item.status == FALHOU:
+        queue.retry(item.id)
+        resposta = "tentando o print de novo"
+    else:
+        resposta = "print já está na fila"
+    if extract_urls(legenda):
+        await _enfileirar_links(context, msg, legenda)
+    await msg.reply_text(resposta)
+
+
+async def _enfileirar_links(context, msg, texto: str) -> None:
+    """Mesma entrada dos links de texto, para os links que vierem na legenda de uma imagem."""
+    queue: Queue = context.application.bot_data["queue"]
+    linhas = []
+    for url in extract_urls(texto):
+        if needs_resolution(url):
+            url = await asyncio.to_thread(resolve_redirects, url)
+        canonica = canonicalize(url)
+        _, created = queue.enqueue(url, canonica, platform_of(url), chat_id=msg.chat_id, message_id=msg.message_id)
+        linhas.append(f"{'na fila' if created else 'já conhecido'}: {canonica}")
+    await msg.reply_text("\n".join(linhas), disable_web_page_preview=True)
 
 
 async def on_buscar(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -104,6 +155,7 @@ def main() -> None:
     app.add_handler(CommandHandler("status", on_status, filters=only_me))
     app.add_handler(CommandHandler("processar", on_processar, filters=only_me))
     app.add_handler(MessageHandler(only_me & filters.TEXT & ~filters.COMMAND, on_message))
+    app.add_handler(MessageHandler(only_me & (filters.PHOTO | filters.Document.IMAGE), on_imagem))
     app.add_error_handler(on_error)
     log.info("bot iniciado (long polling)")
     app.run_polling(allowed_updates=Update.ALL_TYPES)

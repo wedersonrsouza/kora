@@ -14,6 +14,11 @@ Todas as mudanças relevantes do projeto ficam aqui. O formato segue o
 
 ### Adicionado
 
+- Prints e fotos enviados direto ao bot (como foto ou como arquivo de imagem): viram nota própria com o texto
+  lido por OCR, a imagem guardada em `_anexos/` e, com `IMAGENS_VISAO`, a descrição do modelo de visão. A
+  legenda vira título e descrição; links na legenda entram na fila como links. Repetidos são reconhecidos pelo
+  `file_unique_id` do Telegram (`tg://print/<id>`). A fila ganha as colunas `arquivo_id` e `legenda`, criadas
+  sozinhas em bancos antigos.
 - Imagens de carrosséis como referência: uma palavra (`ref`, `imagem`…) junto do link guarda as imagens na
   nota (`## Imagens`, em `_anexos/<id>/`); reenviar um link já salvo com a palavra refaz a nota. O OCR com
   pouco texto guarda as imagens sozinho.

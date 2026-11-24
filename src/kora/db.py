@@ -23,6 +23,8 @@ CREATE TABLE IF NOT EXISTS itens (
     message_id    INTEGER,
     resposta_id   INTEGER,
     guardar_imagens INTEGER NOT NULL DEFAULT 0,
+    arquivo_id    TEXT,
+    legenda       TEXT,
     proxima_em    REAL NOT NULL DEFAULT 0,
     criado_em     REAL NOT NULL,
     atualizado_em REAL NOT NULL
@@ -46,6 +48,8 @@ class Item:
     message_id: int | None
     resposta_id: int | None
     guardar_imagens: int = 0
+    arquivo_id: str | None = None  # file_id do Telegram, para prints enviados como imagem
+    legenda: str | None = None  # legenda da imagem enviada
 
 
 class Queue:
@@ -65,6 +69,10 @@ class Queue:
             self._conn.execute("ALTER TABLE itens ADD COLUMN resposta_id INTEGER")
         if "guardar_imagens" not in colunas:
             self._conn.execute("ALTER TABLE itens ADD COLUMN guardar_imagens INTEGER NOT NULL DEFAULT 0")
+        if "arquivo_id" not in colunas:
+            self._conn.execute("ALTER TABLE itens ADD COLUMN arquivo_id TEXT")
+        if "legenda" not in colunas:
+            self._conn.execute("ALTER TABLE itens ADD COLUMN legenda TEXT")
 
     def close(self) -> None:
         self._conn.close()
@@ -86,7 +94,8 @@ class Queue:
 
     def enqueue(self, url: str, url_canonica: str, plataforma: str,
                 chat_id: int | None = None, message_id: int | None = None,
-                now: float | None = None, guardar_imagens: bool = False) -> tuple[Item, bool]:
+                now: float | None = None, guardar_imagens: bool = False,
+                arquivo_id: str | None = None, legenda: str | None = None) -> tuple[Item, bool]:
         """Insere o link. Retorna (item, criado); criado=False se já existia."""
         now = time.time() if now is None else now
         with self._tx() as c:
@@ -95,8 +104,9 @@ class Queue:
                 return self._item(row), False
             cur = c.execute(
                 "INSERT INTO itens (url, url_canonica, plataforma, chat_id, message_id, criado_em, atualizado_em, "
-                "guardar_imagens) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                (url, url_canonica, plataforma, chat_id, message_id, now, now, int(guardar_imagens)),
+                "guardar_imagens, arquivo_id, legenda) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (url, url_canonica, plataforma, chat_id, message_id, now, now, int(guardar_imagens),
+                 arquivo_id, legenda),
             )
             row = c.execute("SELECT * FROM itens WHERE id = ?", (cur.lastrowid,)).fetchone()
         return self._item(row), True

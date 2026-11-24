@@ -70,6 +70,7 @@ O vault é a fonte da verdade: nada importante fica só no banco. A fila SQLite 
 | **X / Twitter** | autor, data, **texto completo** | transcrição do vídeo ou texto lido das fotos (OCR) | o `yt-dlp` corta tweets longos; o texto inteiro vem da API pública FixTweet |
 | **Artigos e páginas** | título, autor, data | texto do artigo | extraído com `trafilatura`; sem texto suficiente, cai para o título e a descrição |
 | **YouTube** | título, canal, descrição | legenda do site ou transcrição | o YouTube pode pedir login (anti-bot) e a Kora ainda não usa cookies; veja [limitações](#limitações-conhecidas) |
+| **Prints e fotos enviados direto** | legenda da mensagem | texto lido da imagem (OCR) | a imagem sempre fica na nota; com `IMAGENS_VISAO` o modelo também descreve o que ela mostra. Links na legenda viram notas próprias |
 
 **Imagens como referência.** Por padrão a Kora lê o texto das imagens e descarta os arquivos. Para guardar as
 imagens na nota (`## Imagens`, em `Referencias/Salvos/_anexos/<id>/`, versionadas junto com o vault), escreva
@@ -142,6 +143,7 @@ vai para `IA` com a tag `github`. A lista de fábrica fica em `src/kora/taxonomi
 
 | O que fazer | Para que serve |
 |---|---|
+| Enviar um print ou foto (com ou sem legenda) | Entra na fila como nota própria; mandar a mesma imagem de novo é reconhecido como repetido |
 | Enviar um ou mais links | Entram na fila. O bot responde `na fila: …`, ou `já salvo: …` se já existir |
 | `/buscar <termos>` | Lista até 5 notas que contêm **todos** os termos. Ignora maiúsculas e acentos; título e tags pesam mais que o corpo. Ex.: `/buscar motion claude` |
 | `/status` | Última e próxima execução, fila, notas pendentes de IA, provedor de IA, versão do `yt-dlp`, último salvo e falhas recentes |
@@ -187,6 +189,9 @@ só para o índice `Salvos.md`.
 2. **Descubra o seu `chat_id`:** mande uma mensagem ao bot e abra
    `https://api.telegram.org/bot<TOKEN>/getUpdates`; o número está em `"chat":{"id":…}`. (Não cole o token em
    lugar nenhum além do `.env`.)
+   Para usar um **grupo** em vez da conversa direta, adicione o bot ao grupo, desligue o *privacy mode*
+   (BotFather → `/setprivacy` → Disable) para ele ver as mensagens comuns e use o id do grupo (negativo) como
+   `TELEGRAM_ALLOWED_CHAT_ID`.
 3. **Instale e configure:**
 
    ```bash
