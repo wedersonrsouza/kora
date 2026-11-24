@@ -1,3 +1,5 @@
+import pytest
+
 from kora.extractors.fallback import og, parse_instagram
 from kora.extractors.meta import _titulo
 
@@ -25,3 +27,21 @@ def test_titulo_generic_uses_caption():
     assert _titulo("Video by fulano", "Primeira linha\nsegunda", "u") == "Primeira linha"
     assert _titulo("Título real", "x", "u") == "Título real"
     assert _titulo(None, "", "https://u") == "https://u"
+
+
+@pytest.mark.parametrize("titulo", ["Prove your humanity", "Reddit - Prove your humanity", "Just a moment...",
+                                    "Attention Required! | Cloudflare", "Access Denied", "whoa there, pardner!"])
+def test_pagina_de_bloqueio_nao_vira_nota(monkeypatch, titulo):
+    """O Reddit devolve uma página "Prove your humanity" com og:title; antes ela virava o título da nota."""
+    from kora.extractors import fallback
+    pagina = f'<html><head><meta property="og:title" content="{titulo}" /></head></html>'
+    monkeypatch.setattr(fallback, "_get", lambda url, **kw: type("R", (), {"text": pagina})())
+    with pytest.raises(ValueError, match="bloqueio"):
+        fallback.web("https://www.reddit.com/r/x/comments/abc123")
+
+
+def test_titulo_comum_continua_valendo(monkeypatch):
+    from kora.extractors import fallback
+    pagina = '<meta property="og:title" content="Como provar teoremas" />'
+    monkeypatch.setattr(fallback, "_get", lambda url, **kw: type("R", (), {"text": pagina})())
+    assert fallback.web("https://exemplo.com")["titulo"] == "Como provar teoremas"

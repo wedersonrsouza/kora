@@ -8,6 +8,8 @@ import httpx
 from curl_cffi import requests
 
 OG_RE = r'<meta[^>]+property="og:%s"[^>]+content="([^"]*)"'
+# Telas anti-robô (Reddit, Cloudflare...) têm título próprio; sem isto o título delas virava o da nota.
+BLOQUEIO_RE = re.compile(r"prove your humanity|just a moment|attention required|access denied|whoa there", re.I)
 
 
 def og(page: str, key: str) -> str:
@@ -53,6 +55,8 @@ def web(url: str) -> dict:
         titulo = html.unescape(m.group(1)).strip() if m else ""
     if not titulo:
         raise ValueError("página sem título")
+    if BLOQUEIO_RE.search(titulo):
+        raise ValueError(f"página de bloqueio do site: {titulo[:60]}")
     return {"titulo": titulo, "autor": og(page, "site_name"), "descricao": og(page, "description")}
 
 
