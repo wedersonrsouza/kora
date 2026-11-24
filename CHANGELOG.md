@@ -6,6 +6,15 @@ Todas as mudanças relevantes do projeto ficam aqui. O formato segue o
 
 ## [Não lançado]
 
+### Adicionado
+
+- Posts do Reddit (`reddit.com`, `old.`/`new.`/`m.reddit.com`, `redd.it` e links curtos `/r/<sub>/s/…`): lidos
+  pelo JSON público (`/comments/<id>.json`) em vez do extrator genérico, que quase não achava texto. A nota leva
+  título, `u/autor (r/sub)`, data e o texto do post; post de link cita a página (`Link: …`), que é lida como nas
+  legendas; vídeo é transcrito; imagem e galeria passam pelo OCR. Os 5 comentários principais (sem fixados,
+  removidos e AutoModerator) viram a seção `## Comentários` quando nenhuma outra fonte trouxe texto. A URL
+  canônica fica `https://www.reddit.com/r/<sub>/comments/<id>`: slug, comentário e rastreio não duplicam o post.
+
 ### Corrigido
 
 - O intervalo gravado pela interface deixava o timer dos lotes sem agendamento: o drop-in tinha dois

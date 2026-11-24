@@ -6,11 +6,11 @@ from urllib.parse import urlsplit
 
 import httpx
 
-from . import fallback
+from . import fallback, reddit
 
 EXTENSOES = {".jpg", ".jpeg", ".png", ".webp"}
 MAX_BYTES = 12 * 1024 * 1024
-PLATAFORMAS = {"instagram", "tiktok", "x"}
+PLATAFORMAS = {"instagram", "tiktok", "x", "reddit"}
 
 
 def so_imagens(linhas: list[str], maximo: int) -> list[str]:
@@ -38,6 +38,8 @@ def _gallery_dl(url: str, cookies: str, maximo: int) -> list[str]:
 def listar(url: str, plataforma: str, cookies: str = "", maximo: int = 10) -> list[str]:
     if plataforma == "x":
         return fallback.x_fotos(url)[:maximo]
+    if plataforma == "reddit":
+        return reddit.fotos(url)[:maximo]
     return _gallery_dl(url, cookies, maximo)
 
 

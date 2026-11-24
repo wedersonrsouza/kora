@@ -38,6 +38,8 @@ def _conteudo(meta: Meta) -> list[str]:
     if meta.conteudo_tipo == "link":
         return ["## Conteúdo do link", f"Fonte: {meta.link_url}", "", meta.conteudo, ""]
     corpo = [f"> {linha}" for linha in meta.conteudo.splitlines() if linha.strip()]
+    if meta.conteudo_tipo == "comentarios":
+        return ["## Comentários", "> [!note]- Comentários principais", *corpo, ""]
     if meta.conteudo_tipo == "imagens":
         return ["## Texto das imagens", "> [!note]- Texto lido das imagens (OCR)", *corpo, ""]
     titulo = "Transcrição completa" if meta.conteudo_tipo == "transcricao" else "Legenda do vídeo"
@@ -217,6 +219,10 @@ def ler_nota(path: Path) -> tuple[Meta, str]:
         meta.conteudo = resto.strip("\n")
     elif "Conteúdo" in secoes:
         meta.conteudo, meta.conteudo_tipo = secoes["Conteúdo"], "artigo"
+    elif "Comentários" in secoes:
+        linhas = secoes["Comentários"].splitlines()
+        meta.conteudo_tipo = "comentarios"
+        meta.conteudo = "\n".join(l[2:] if l.startswith("> ") else l for l in linhas[1:] if l.strip())
     elif "Texto das imagens" in secoes:
         linhas = secoes["Texto das imagens"].splitlines()
         meta.conteudo_tipo = "imagens"

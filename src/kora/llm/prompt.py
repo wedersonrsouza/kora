@@ -58,6 +58,7 @@ def user_prompt(meta: Meta, max_chars: int) -> str:
     if meta.conteudo:
         rotulo = {"artigo": "Texto do artigo", "legenda": "Legenda do vídeo",
                   "imagens": "Texto lido das imagens do post (OCR, um bloco por slide)",
+                  "comentarios": "Comentários principais do post",
                   "link": f"Texto da página citada na legenda ({meta.link_url})"}.get(
             meta.conteudo_tipo, "Transcrição do áudio")
         partes.append(f"{rotulo}:\n{_cortar(meta.conteudo, max_chars)}")

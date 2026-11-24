@@ -12,7 +12,7 @@ from pathlib import Path
 
 from .config import get_settings
 
-PLATAFORMAS = {"instagram", "tiktok", "x", "twitter", "youtube", "web", "reels", "reelsinstagram", "telegram", "print"}
+PLATAFORMAS = {"instagram", "tiktok", "x", "twitter", "youtube", "web", "reels", "reelsinstagram", "telegram", "print", "reddit"}
 
 # Variante -> forma canônica. Chaves já em forma normalizada (minúsculas, sem acento).
 SINONIMOS = {

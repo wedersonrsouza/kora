@@ -13,7 +13,12 @@ TRACKING_PARAMS = {
 }
 
 # Plataformas em que a identidade do conteúdo está toda no caminho.
-PATH_ONLY = {"instagram", "tiktok", "x"}
+PATH_ONLY = {"instagram", "tiktok", "x", "reddit"}
+
+# Post do Reddit: `/r/<sub>/comments/<id>/<slug>/<comentário>`; o que vem depois do id não muda o post.
+REDDIT_POST_RE = re.compile(r"^/(?:(r|u|user)/([^/]+)/)?comments/([a-z0-9]+)", re.I)
+# Link curto de compartilhamento (`/r/<sub>/s/<código>`): só o Reddit sabe para qual post aponta.
+REDDIT_CURTO_RE = re.compile(r"^/r/[^/]+/s/", re.I)
 
 
 def extract_urls(text: str) -> list[str]:
@@ -47,11 +52,26 @@ def platform_of(url: str) -> str:
         return "x"
     if host in {"youtube.com", "music.youtube.com", "youtu.be"}:
         return "youtube"
+    if host == "reddit.com" or host.endswith(".reddit.com") or host == "redd.it":
+        return "reddit"
     return "web"
 
 
 def needs_resolution(url: str) -> bool:
+    if platform_of(url) == "reddit":
+        return _host(url) == "redd.it" or bool(REDDIT_CURTO_RE.match(urlsplit(url).path))
     return _host(url) in SHORTENERS
+
+
+def _caminho_reddit(host: str, path: str) -> str:
+    if host == "redd.it":
+        return f"/comments/{path.strip('/').split('/')[0].lower()}"
+    m = REDDIT_POST_RE.match(path)
+    if not m:
+        return path
+    tipo, dono, post_id = m.groups()
+    prefixo = f"/{'r' if tipo == 'r' else 'user'}/{dono.lower()}" if tipo else ""
+    return f"{prefixo}/comments/{post_id.lower()}"
 
 
 def canonicalize(url: str) -> str:
@@ -73,6 +93,9 @@ def canonicalize(url: str) -> str:
 
     if platform == "x":
         host = "x.com"
+    elif platform == "reddit":
+        path = _caminho_reddit(host, path)
+        host = "www.reddit.com"
     elif host == "instagr.am":
         host = "www.instagram.com"
     elif host in {"instagram.com", "tiktok.com"}:

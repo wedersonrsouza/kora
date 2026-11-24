@@ -89,3 +89,10 @@ def attach_link(meta: Meta) -> None:
             continue
         meta.conteudo, meta.conteudo_tipo, meta.link_url = info["conteudo"], "link", url
         return
+
+
+def attach_comentarios(meta: Meta) -> None:
+    """Comentários principais (Reddit) viram o conteúdo quando nenhuma outra fonte trouxe texto."""
+    if meta.conteudo or not meta.comentarios:
+        return
+    meta.conteudo, meta.conteudo_tipo = meta.comentarios, "comentarios"

@@ -13,7 +13,7 @@
 </p>
 
 Kora é um bot do Telegram que transforma links soltos em notas organizadas no seu vault do Obsidian.
-Você manda o link de um Reel, TikTok, tweet, vídeo ou artigo; a Kora baixa o que for preciso, transcreve o
+Você manda o link de um Reel, TikTok, tweet, post do Reddit, vídeo ou artigo; a Kora baixa o que for preciso, transcreve o
 áudio, pede a uma IA um resumo e uma categoria e grava uma nota pronta para consultar (e para os seus
 assistentes de IA consultarem).
 
@@ -38,7 +38,7 @@ assistentes de IA consultarem).
 ![Fluxo da Kora: Telegram, bot, fila, worker em lotes e vault do Obsidian](docs/img/fluxo.svg)
 
 1. **Entrada.** O bot recebe a mensagem (só do seu `chat_id`; qualquer outro chat é ignorado), extrai as URLs,
-   resolve links encurtados (`vt.tiktok.com`, `t.co`…), remove parâmetros de rastreio e grava na fila. Links
+   resolve links encurtados (`vt.tiktok.com`, `t.co`, `redd.it`, `reddit.com/r/…/s/…`…), remove parâmetros de rastreio e grava na fila. Links
    repetidos são reconhecidos pela URL canônica e não são salvos de novo.
 2. **Lote.** O worker não fica rodando o tempo todo: um timer o dispara 1 hora depois de ligar o computador e,
    depois, 8 horas após o fim de cada lote. Cada lote esvazia a fila e termina. Você pode pedir um lote na hora
@@ -68,6 +68,7 @@ O vault é a fonte da verdade: nada importante fica só no banco. A fila SQLite 
 | **TikTok (carrossel `/photo/`)** | autor, legenda | texto lido das imagens (OCR) | imagens baixadas com `gallery-dl` |
 | **TikTok (vídeo)** | autor, legenda | transcrição do áudio | exige o `curl_cffi` (já incluído): o TikTok bloqueia clientes sem impersonação |
 | **X / Twitter** | autor, data, **texto completo** | transcrição do vídeo ou texto lido das fotos (OCR) | o `yt-dlp` corta tweets longos; o texto inteiro vem da API pública FixTweet |
+| **Reddit** | título, autor, subreddit, data, texto do post | texto da página citada, transcrição do vídeo, texto das imagens (OCR) ou, na falta, os 5 comentários principais | lido pelo JSON público (`/comments/<id>.json`); link de comentário vira o post. Se o Reddit bloquear, cai para o `yt-dlp` e as og:tags |
 | **Artigos e páginas** | título, autor, data | texto do artigo | extraído com `trafilatura`; sem texto suficiente, cai para o título e a descrição |
 | **YouTube** | título, canal, descrição | legenda do site ou transcrição | o YouTube pode pedir login (anti-bot) e a Kora ainda não usa cookies; veja [limitações](#limitações-conhecidas) |
 | **Prints e fotos enviados direto** | legenda da mensagem | texto lido da imagem (OCR) | a imagem sempre fica na nota; com `IMAGENS_VISAO` o modelo também descreve o que ela mostra. Links na legenda viram notas próprias |

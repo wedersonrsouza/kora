@@ -2,7 +2,7 @@ import hashlib
 import re
 from dataclasses import dataclass, field
 
-from . import article, fallback, ytdlp
+from . import article, fallback, reddit, ytdlp
 
 
 MIN_DESCRICAO = 200  # abaixo disso, sem transcrição/artigo/imagens, a nota é marcada `conteudo: pobre`
@@ -23,6 +23,7 @@ class Meta:
     tem_midia: bool = False
     duracao: float = 0.0
     legendas: dict = field(default_factory=dict)
+    comentarios: str = ""  # comentários principais (Reddit); viram conteúdo se nada mais preencher
     # Preenchidos pela IA (Fase 3); sem eles a nota fica com status pendente.
     resumo: str = ""
     pontos_chave: list[str] = field(default_factory=list)
@@ -63,6 +64,8 @@ def _fontes(plataforma: str):
     """Ordem de tentativa. Página comum: artigo primeiro; o yt-dlp genérico só se não houver texto."""
     if plataforma == "web":
         return [article.extract, ytdlp.extract, fallback.web]
+    if plataforma == "reddit":  # o JSON traz texto e comentários; o yt-dlp acha vídeo se o JSON for bloqueado
+        return [reddit.extract, ytdlp.extract, fallback.web]
     return [ytdlp.extract, lambda url: fallback.extract(url, plataforma)]
 
 
@@ -102,4 +105,5 @@ def fetch_meta(url: str, plataforma: str) -> Meta:
         tem_midia=info.get("tem_midia", False),
         duracao=info.get("duracao", 0.0),
         legendas=info.get("legendas") or {},
+        comentarios=info.get("comentarios") or "",
     )
