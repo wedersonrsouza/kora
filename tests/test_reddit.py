@@ -171,7 +171,44 @@ def test_extract_bloqueado_levanta_erro():
 def test_fontes_do_reddit_tentam_o_json_primeiro():
     fontes = _fontes("reddit")
     assert fontes[0] is reddit.extract
-    assert len(fontes) == 3
+    assert fontes.index(reddit.oembed) == len(fontes) - 2  # o oEmbed vem antes das og:tags, que podem ser o bloqueio
+
+
+OEMBED = {
+    "author_name": "supergeometry", "provider_name": "reddit", "type": "rich",
+    "title": "I spent months building my dream CAD app for any device.",
+    "html": '<blockquote class="reddit-embed-bq">\n<a href="https://www.reddit.com/r/3DPrintingTools/comments/1y3q56b/'
+            'i_spent/">I spent months</a><br> by\n<a href="https://www.reddit.com/user/supergeometry/">u/supergeometry</a>'
+            ' in\n<a href="https://www.reddit.com/r/3DPrintingTools/">3DPrintingTools</a>\n</blockquote>',
+}
+
+
+def test_parse_oembed_traz_titulo_autor_e_subreddit():
+    info = reddit.parse_oembed(OEMBED)
+    assert info["titulo"] == "I spent months building my dream CAD app for any device."
+    assert info["autor"] == "u/supergeometry (r/3DPrintingTools)"
+    assert info["descricao"] == ""
+
+
+def test_parse_oembed_sem_titulo_falha():
+    with pytest.raises(ValueError):
+        reddit.parse_oembed({"author_name": "x", "html": ""})
+
+
+def test_oembed_usa_o_endpoint_oficial():
+    """O JSON do post é bloqueado (403), mas o oEmbed, feito para sites incorporarem posts, responde."""
+    pedidos = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        pedidos.append(request)
+        return httpx.Response(200, json=OEMBED)
+
+    info = reddit.oembed("https://www.reddit.com/r/3dprintingtools/comments/1y3q56b",
+                         client=httpx.Client(transport=httpx.MockTransport(handler)))
+    assert info["autor"] == "u/supergeometry (r/3DPrintingTools)"
+    assert str(pedidos[0].url).startswith("https://www.reddit.com/oembed?")
+    assert pedidos[0].url.params["url"] == "https://www.reddit.com/r/3dprintingtools/comments/1y3q56b"
+    assert "kora" in pedidos[0].headers["user-agent"]
 
 
 def test_listar_imagens_do_reddit(monkeypatch):

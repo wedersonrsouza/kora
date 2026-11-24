@@ -64,8 +64,10 @@ def _fontes(plataforma: str):
     """Ordem de tentativa. Página comum: artigo primeiro; o yt-dlp genérico só se não houver texto."""
     if plataforma == "web":
         return [article.extract, ytdlp.extract, fallback.web]
-    if plataforma == "reddit":  # o JSON traz texto e comentários; o yt-dlp acha vídeo se o JSON for bloqueado
-        return [reddit.extract, ytdlp.extract, fallback.web]
+    if plataforma == "reddit":
+        # O JSON traz texto e comentários; o yt-dlp acha vídeo; bloqueados os dois, o oEmbed oficial ainda dá
+        # título, autor e subreddit.
+        return [reddit.extract, ytdlp.extract, reddit.oembed, fallback.web]
     return [ytdlp.extract, lambda url: fallback.extract(url, plataforma)]
 
 

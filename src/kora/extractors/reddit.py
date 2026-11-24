@@ -120,3 +120,28 @@ def extract(url: str, client: httpx.Client | None = None) -> dict:
 
 def fotos(url: str) -> list[str]:
     return parse_fotos(_json(url))
+
+
+_SUB_RE = re.compile(r"reddit\.com/r/([^/\"]+)/", re.I)
+
+
+def parse_oembed(data: dict) -> dict:
+    titulo = (data.get("title") or "").strip()
+    if not titulo:
+        raise ValueError("oEmbed do Reddit sem título")
+    sub = _SUB_RE.search(data.get("html") or "")
+    autor = f"u/{data['author_name']}" if data.get("author_name") else ""
+    if sub:
+        autor = f"{autor} (r/{sub.group(1)})".strip()
+    return {"titulo": titulo, "autor": autor, "descricao": ""}
+
+
+def oembed(url: str, client: httpx.Client | None = None) -> dict:
+    """Título, autor e subreddit pelo oEmbed oficial, feito para sites incorporarem posts.
+
+    Sem o texto do post, mas responde quando o JSON está bloqueado. Precisa da URL com `/r/<sub>/`.
+    """
+    client = client or httpx.Client(timeout=20, follow_redirects=True)
+    r = client.get("https://www.reddit.com/oembed", params={"url": url}, headers={"User-Agent": USER_AGENT})
+    r.raise_for_status()
+    return parse_oembed(r.json())

@@ -17,6 +17,9 @@ Todas as mudanças relevantes do projeto ficam aqui. O formato segue o
 - Aviso no bot quando o Reddit não deixa ler o post (o JSON público costuma dar 403, e a Data API não libera
   mais apps novos fora de moderação): a resposta de nota sem texto, ou de falha definitiva, sugere mandar um
   print do post com o link na legenda.
+- Reddit bloqueado ainda gera nota útil: o oEmbed oficial (`/oembed?url=…`, feito para sites incorporarem posts)
+  responde quando o JSON e o `yt-dlp` não, e traz título, autor e subreddit. A nota sai sem o texto do post, e o
+  bot continua sugerindo o print.
 
 ### Corrigido
 
