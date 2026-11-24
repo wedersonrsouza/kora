@@ -13,7 +13,7 @@ class Settings(BaseSettings):
     vault_saved_dir: str = "Referencias/Salvos"
     db_path: Path = Path("data/queue.sqlite")
     log_level: str = "INFO"
-    # IA: um único provedor ativo (anthropic, deepseek ou ollama).
+    # IA: um único provedor ativo (anthropic, deepseek, ollama ou openai).
     # Vazio desliga a categorização (a nota fica em _inbox com status pendente).
     llm_provider: str = ""
     llm_timeout: float = 60.0
@@ -25,6 +25,11 @@ class Settings(BaseSettings):
     deepseek_base_url: str = "https://api.deepseek.com"
     ollama_base_url: str = "http://localhost:11434"
     ollama_model: str = "gemma4"
+    # Qualquer API no padrão OpenAI. A chave é opcional (servidores locais não pedem).
+    openai_base_url: str = "https://api.openai.com/v1"
+    openai_model: str = ""
+    openai_api_key: str = ""
+    openai_visao: bool = False  # o modelo aceita imagens (prints e carrosséis vão junto)
     ollama_timeout: float = 300.0  # modelo local pode precisar carregar na memória
     whisper_model: str = "small"
     whisper_language: str = ""  # vazio = detectar o idioma

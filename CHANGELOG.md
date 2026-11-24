@@ -14,6 +14,10 @@ Todas as mudanças relevantes do projeto ficam aqui. O formato segue o
 
 ### Adicionado
 
+- Provedor `openai`: qualquer API no padrão OpenAI (OpenAI, OpenRouter, Groq, LM Studio, vLLM, llama.cpp
+  server…), com endereço, modelo, chave opcional e visão configuráveis no `.env` e na aba Ajustes. Desce de
+  `json_schema` para `json_object` e para o schema no prompt quando o servidor recusa o formato, e lembra o modo
+  que funcionou; tira a cerca ```json das respostas.
 - Prints e fotos enviados direto ao bot (como foto ou como arquivo de imagem): viram nota própria com o texto
   lido por OCR, a imagem guardada em `_anexos/` e, com `IMAGENS_VISAO`, a descrição do modelo de visão. A
   legenda vira título e descrição; links na legenda entram na fila como links. Repetidos são reconhecidos pelo

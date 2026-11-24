@@ -185,7 +185,7 @@ def main() -> None:
     elif not args.catalogo:
         provider = build_provider(settings)
         if provider is None:
-            raise SystemExit("Defina LLM_PROVIDER no .env (anthropic, deepseek ou ollama).")
+            raise SystemExit("Defina LLM_PROVIDER no .env (anthropic, deepseek, ollama ou openai).")
         com, sem, falhas = atribuir(settings, provider, args.apply, args.limit)
         print(f"{com} com ferramentas, {sem} sem nenhuma, {falhas} falha(s)" + ("" if args.apply else " (simulação)"))
         if not args.apply:

@@ -84,7 +84,7 @@ def main() -> None:
     configurar(settings.log_level)
     provider = build_provider(settings)
     if provider is None:
-        raise SystemExit("Defina LLM_PROVIDER no .env (anthropic, deepseek ou ollama).")
+        raise SystemExit("Defina LLM_PROVIDER no .env (anthropic, deepseek, ollama ou openai).")
     feitos, falhas = atribuir(settings, provider, args.apply, args.limit)
     print(f"{feitos} {'gravado(s)' if args.apply else 'atribuído(s) (simulação)'}, {falhas} falha(s)")
 

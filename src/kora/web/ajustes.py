@@ -16,11 +16,13 @@ DROPIN = Path.home() / ".config/systemd/user" / f"{TIMER}.d" / "intervalo.conf"
 
 WHISPER_MODELOS = ("tiny", "base", "small", "medium", "large-v3")
 # Chaves de API: o painel grava mas nunca devolve o valor.
-SEGREDOS = {"ANTHROPIC_API_KEY", "DEEPSEEK_API_KEY"}
-TEXTOS = {"ANTHROPIC_MODEL", "DEEPSEEK_MODEL", "OLLAMA_MODEL", "OLLAMA_BASE_URL", "WHISPER_LANGUAGE"}
+SEGREDOS = {"ANTHROPIC_API_KEY", "DEEPSEEK_API_KEY", "OPENAI_API_KEY"}
+TEXTOS = {"ANTHROPIC_MODEL", "DEEPSEEK_MODEL", "OLLAMA_MODEL", "OLLAMA_BASE_URL", "OPENAI_MODEL", "OPENAI_BASE_URL",
+          "WHISPER_LANGUAGE"}
+BOOLEANOS = {"OPENAI_VISAO"}
 ACESSO = {"WEB_HOSTS", "WEB_ALLOWED_USERS"}
 INTEIROS = {"MAX_AUDIO_MINUTES": (1, 600), "LLM_MAX_CHARS": (1000, 100000), "LLM_TIMEOUT": (5, 600)}
-CAMPOS = SEGREDOS | TEXTOS | ACESSO | INTEIROS.keys() | {"LLM_PROVIDER", "WHISPER_MODEL"}
+CAMPOS = SEGREDOS | TEXTOS | BOOLEANOS | ACESSO | INTEIROS.keys() | {"LLM_PROVIDER", "WHISPER_MODEL"}
 
 
 class ErroDeAjuste(ValueError):
@@ -79,6 +81,12 @@ def validar(entrada: dict) -> dict[str, str]:
             raise ErroDeAjuste(f"Modelo de transcrição inválido: {valor}")
         if chave == "OLLAMA_BASE_URL" and not re.match(r"^https?://\S+$", valor):
             raise ErroDeAjuste("O endereço do Ollama deve começar com http:// ou https://")
+        if chave == "OPENAI_BASE_URL" and not re.match(r"^https?://\S+$", valor):
+            raise ErroDeAjuste("O endereço da API deve começar com http:// ou https://")
+        if chave in BOOLEANOS:
+            if valor.lower() not in ("true", "false"):
+                raise ErroDeAjuste(f"{chave} deve ser true ou false")
+            valor = valor.lower()
         itens = [i.strip() for i in valor.split(",") if i.strip()]
         if chave == "WEB_HOSTS" and not all(re.fullmatch(r"[a-z0-9]([a-z0-9.-]*[a-z0-9])?", i.lower()) for i in itens):
             raise ErroDeAjuste("WEB_HOSTS aceita só nomes de host separados por vírgula, sem http:// nem porta")
@@ -112,6 +120,9 @@ def estado(settings: Settings) -> dict:
         "deepseek_model": settings.deepseek_model,
         "ollama_model": settings.ollama_model,
         "ollama_base_url": settings.ollama_base_url,
+        "openai_model": settings.openai_model,
+        "openai_base_url": settings.openai_base_url,
+        "openai_visao": settings.openai_visao,
         "chaves": {k: bool(env.get(k)) for k in sorted(SEGREDOS)},
         "web_hosts": settings.web_hosts,
         "web_allowed_users": settings.web_allowed_users,

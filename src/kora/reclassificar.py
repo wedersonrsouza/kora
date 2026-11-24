@@ -65,7 +65,7 @@ def main() -> None:
     configurar(settings.log_level)
     provider = build_provider(settings)
     if provider is None:
-        raise SystemExit("Defina LLM_PROVIDER no .env (anthropic, deepseek ou ollama).")
+        raise SystemExit("Defina LLM_PROVIDER no .env (anthropic, deepseek, ollama ou openai).")
     queue = Queue(settings.db_path)
     log.info("IA: %s; %s nota(s) pendente(s)", provider.label, len(pendentes(settings)))
     feitas, falhas = reclassificar(settings, queue, provider, args.limit)

@@ -242,6 +242,16 @@ vira `outros`, tags são normalizadas e resumo vazio é rejeitado.
 | `anthropic` | SDK oficial, com *structured outputs* (JSON Schema) | `claude-haiku-5-5` | Pago, por token. Tende a acertar mais a categoria |
 | `deepseek` | API compatível com OpenAI, modo JSON | `deepseek-flash` | Pago, mais barato. O modo JSON às vezes devolve vazio; a nota fica pendente |
 | `ollama` | `/api/chat` com schema | `gemma4` | Grátis e local; mais lento e menos preciso na categoria |
+| `openai` | Qualquer API no padrão OpenAI (`/chat/completions`) | definido em `OPENAI_MODEL` | OpenAI, OpenRouter, Groq, LM Studio, vLLM, llama.cpp server… Tenta `json_schema`, cai para `json_object` e por fim para o schema no prompt, e lembra o que o servidor aceitou. Chave opcional; `OPENAI_VISAO=true` manda as imagens |
+
+Exemplo com o OpenRouter:
+
+```bash
+LLM_PROVIDER=openai
+OPENAI_BASE_URL=https://openrouter.ai/api/v1
+OPENAI_MODEL=<modelo do catálogo deles>
+OPENAI_API_KEY=sk-or-...
+```
 
 Se a chave faltar ou o nome estiver errado, o worker nem inicia (o erro aparece na partida, não na primeira nota).
 Se a chamada falhar, a nota sai em `_inbox/` como `pendente`. Hoje **não há fallback automático** entre

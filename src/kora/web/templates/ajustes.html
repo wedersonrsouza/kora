@@ -34,7 +34,7 @@
       <h2>Inteligência artificial</h2>
       <fieldset class="segmentos">
         <legend>Provedor que resume e classifica os links</legend>
-        {% for valor, rotulo in [("", "Desligada"), ("anthropic", "Anthropic"), ("deepseek", "DeepSeek"), ("ollama", "Ollama, local")] %}
+        {% for valor, rotulo in [("", "Desligada"), ("anthropic", "Anthropic"), ("deepseek", "DeepSeek"), ("ollama", "Ollama, local"), ("openai", "API padrão OpenAI")] %}
         <label><input type="radio" name="LLM_PROVIDER" value="{{ valor }}" {% if a.provedor == valor %}checked{% endif %}><span>{{ rotulo }}</span></label>
         {% endfor %}
       </fieldset>
@@ -54,6 +54,18 @@
         {{ campo("Endereço do Ollama", "OLLAMA_BASE_URL", a.ollama_base_url) }}
         {{ campo("Modelo", "OLLAMA_MODEL", a.ollama_model, "Os modelos instalados aparecem como sugestão.", "text", 'list="modelos-ollama"') }}
         <datalist id="modelos-ollama"></datalist>
+      </div>
+      <div class="painel-provedor" data-provedor="openai">
+        {{ campo("Endereço da API", "OPENAI_BASE_URL", a.openai_base_url, "Termina em /v1. Ex.: https://api.openai.com/v1, https://openrouter.ai/api/v1, http://localhost:1234/v1") }}
+        {{ campo("Modelo", "OPENAI_MODEL", a.openai_model) }}
+        {{ chave("Chave de API (vazia em servidores locais)", "OPENAI_API_KEY", a.chaves.OPENAI_API_KEY) }}
+        <div class="campo">
+          <label for="c-OPENAI_VISAO">O modelo aceita imagens</label>
+          <select id="c-OPENAI_VISAO" name="OPENAI_VISAO">
+            <option value="false" {% if not a.openai_visao %}selected{% endif %}>Não</option>
+            <option value="true" {% if a.openai_visao %}selected{% endif %}>Sim, mandar prints e carrosséis</option>
+          </select>
+        </div>
       </div>
 
       <div class="teste">
