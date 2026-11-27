@@ -8,6 +8,9 @@ Todas as mudanças relevantes do projeto ficam aqui. O formato segue o
 
 ### Adicionado
 
+- `kora.bat` para o Windows: sobe o bot, o worker e a interface web em janelas próprias e abre a interface;
+  `kora.bat status` e `kora.bat parar`. Recusa subir se algum já estiver rodando (dois bots com o mesmo
+  token disputam as mensagens).
 - Filtro "Todas" em Plataforma, na galeria, como já existia em Categorias: tira o filtro de plataforma e mantém os outros.
 - Capas: cada nota guarda a imagem principal do link em `_anexos/capas/<id>.webp` (reduzida a 640 px) e a aponta
   em `capa:` no frontmatter. A imagem vem da página (`og:image`), da miniatura do vídeo (YouTube, Instagram,

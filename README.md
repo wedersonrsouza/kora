@@ -337,7 +337,20 @@ uv run kora-bot
 uv run kora-worker          # contínuo; ou: uv run kora-worker --once
 ```
 
-**Como serviço** (recomendado). Pare o bot e o worker que estiverem em terminais, porque dois bots com o mesmo
+**No Windows**, dê dois cliques em `kora.bat` (ou rode no terminal). Ele sobe o bot, o worker contínuo e a
+interface web, cada um na sua janela, e abre `http://127.0.0.1:8765`. Não sobe nada se algum deles já estiver
+rodando, porque dois bots com o mesmo token disputam as mensagens.
+
+```powershell
+.\kora.bat           # inicia os três
+.\kora.bat status    # mostra quais estão rodando
+.\kora.bat parar     # encerra os três
+```
+
+Fechar uma janela encerra o serviço dela; um item que o worker estava processando volta para a fila na próxima
+partida.
+
+**Como serviço no Linux** (recomendado). Pare o bot e o worker que estiverem em terminais, porque dois bots com o mesmo
 token disputam as mensagens, e rode:
 
 ```bash
