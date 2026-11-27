@@ -21,8 +21,10 @@ RACIOCINIOS = ("", "none", "low", "medium", "high")
 SEGREDOS = {"ANTHROPIC_API_KEY", "DEEPSEEK_API_KEY", "OPENAI_API_KEY"}
 TEXTOS = {"ANTHROPIC_MODEL", "DEEPSEEK_MODEL", "OLLAMA_MODEL", "OLLAMA_BASE_URL", "OPENAI_MODEL", "OPENAI_BASE_URL",
           "WHISPER_LANGUAGE"}
-BOOLEANOS = {"OPENAI_VISAO"}
-ACESSO = {"WEB_HOSTS", "WEB_ALLOWED_USERS"}
+BOOLEANOS = {"OPENAI_VISAO", "WEB_REDE_LOCAL"}
+# Quem pode entrar: só se muda pela própria máquina ou pela rede local, nunca de fora.
+LISTAS_ACESSO = {"WEB_HOSTS", "WEB_ALLOWED_USERS"}
+ACESSO = LISTAS_ACESSO | {"WEB_REDE_LOCAL", "CF_ACCESS_EQUIPE", "CF_ACCESS_AUD"}
 INTEIROS = {"MAX_AUDIO_MINUTES": (1, 600), "LLM_MAX_CHARS": (1000, 100000), "LLM_TIMEOUT": (5, 600)}
 CAMPOS = SEGREDOS | TEXTOS | BOOLEANOS | ACESSO | INTEIROS.keys() | {"LLM_PROVIDER", "WHISPER_MODEL", "OPENAI_RACIOCINIO"}
 
@@ -98,8 +100,14 @@ def validar(entrada: dict) -> dict[str, str]:
             raise ErroDeAjuste("WEB_HOSTS aceita só nomes de host separados por vírgula, sem http:// nem porta")
         if chave == "WEB_ALLOWED_USERS" and not all(re.fullmatch(r"[^@\s,]+@[^@\s,]+", i) for i in itens):
             raise ErroDeAjuste("WEB_ALLOWED_USERS aceita só e-mails separados por vírgula")
-        if chave in ACESSO:
+        if chave in LISTAS_ACESSO:
             valor = ",".join(itens)
+        if chave == "CF_ACCESS_EQUIPE":
+            valor = valor.lower()
+            if valor and not re.fullmatch(r"[a-z0-9-]+(\.cloudflareaccess\.com)?", valor):
+                raise ErroDeAjuste("CF_ACCESS_EQUIPE é o nome da equipe, como minha ou minha.cloudflareaccess.com")
+        if chave == "CF_ACCESS_AUD" and valor and not re.fullmatch(r"[A-Za-z0-9]+", valor):
+            raise ErroDeAjuste("CF_ACCESS_AUD é a etiqueta AUD da aplicação no Cloudflare Access (letras e números)")
         if chave in INTEIROS:
             menor, maior = INTEIROS[chave]
             if not valor.isdigit() or not menor <= int(valor) <= maior:
@@ -111,9 +119,15 @@ def validar(entrada: dict) -> dict[str, str]:
 def acesso_mudou(env_validado: dict[str, str], settings: Settings) -> bool:
     """True se o envio altera quem pode entrar de fora. Valores iguais aos atuais não contam."""
     atual = {"WEB_HOSTS": ",".join(sorted(settings.web_hosts_lista)),
-             "WEB_ALLOWED_USERS": ",".join(sorted(settings.web_users_lista))}
-    return any(",".join(sorted(i.lower() for i in env_validado[k].split(",") if i)) != atual[k]
-               for k in ACESSO if k in env_validado)
+             "WEB_ALLOWED_USERS": ",".join(sorted(settings.web_users_lista)),
+             "WEB_REDE_LOCAL": str(settings.web_rede_local).lower(),
+             "CF_ACCESS_EQUIPE": settings.cf_access_equipe.strip().lower(),
+             "CF_ACCESS_AUD": settings.cf_access_aud.strip()}
+
+    def normal(k: str, v: str) -> str:
+        return ",".join(sorted(i.lower() for i in v.split(",") if i)) if k in LISTAS_ACESSO else v
+
+    return any(normal(k, env_validado[k]) != atual[k] for k in ACESSO if k in env_validado)
 
 
 def estado(settings: Settings) -> dict:
@@ -133,6 +147,9 @@ def estado(settings: Settings) -> dict:
         "chaves": {k: bool(env.get(k)) for k in sorted(SEGREDOS)},
         "web_hosts": settings.web_hosts,
         "web_allowed_users": settings.web_allowed_users,
+        "web_rede_local": settings.web_rede_local,
+        "cf_access_equipe": settings.cf_access_equipe,
+        "cf_access_aud": settings.cf_access_aud,
         "whisper_model": settings.whisper_model,
         "whisper_modelos": list(WHISPER_MODELOS),
         "whisper_language": settings.whisper_language,

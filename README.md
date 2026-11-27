@@ -323,10 +323,45 @@ HTTPS. O computador da Kora precisa estar ligado.
 3. Abra o endereço no celular, com o Tailscale ligado.
 
 **Como protege.** O `tailscale serve` põe o login de quem está na sua rede no cabeçalho `Tailscale-User-Login`, e a
-Kora só deixa entrar quem está em `WEB_ALLOWED_USERS` e usa um host de `WEB_HOSTS`. Isso só é confiável porque a
-porta local não é alcançável por mais ninguém: nunca use `tailscale funnel` (que torna a porta pública) nem
-mude o servidor para escutar fora de `127.0.0.1`. Sem `WEB_ALLOWED_USERS`, todo acesso de fora é recusado. Quem
+Kora só deixa entrar quem está em `WEB_ALLOWED_USERS` e usa um host de `WEB_HOSTS`. Como qualquer um na rede
+poderia escrever esse cabeçalho, ele só vale vindo da própria máquina (de onde o `tailscale serve` repassa) ou com
+a rede local liberada. Nunca use `tailscale funnel`, que torna a porta pública sem login; para a internet, use o
+[Cloudflare Tunnel com o Access](#acesso-de-fora-cloudflare-tunnel). Sem `WEB_ALLOWED_USERS`, todo acesso de fora é recusado. Quem
 entra de fora vê um aviso no topo e não consegue mudar a lista de quem pode entrar.
+
+### Acesso pela rede local
+
+Com `WEB_REDE_LOCAL=true` (no `.env` ou em Ajustes), qualquer aparelho da sua rede abre a Kora sem login, pelo IP
+do servidor (`http://192.168.0.10:8765`) ou por um nome que você puser em `WEB_HOSTS` (como `kora.lan`). Quem
+entra pela rede local pode tudo, como no próprio computador. Só vale para IPs privados (192.168.x.x, 10.x.x.x,
+172.16–31.x.x). Nomes fora da lista são recusados, porque é assim que um site malicioso tentaria alcançar a Kora
+pelo seu navegador (DNS rebinding). Fora do Docker, o servidor escuta só em `127.0.0.1`; use
+`kora-web --host 0.0.0.0` para abrir à rede.
+
+### Acesso de fora (Cloudflare Tunnel)
+
+Para abrir a Kora pela internet com um domínio seu, sem abrir porta no roteador. O login fica com o
+[Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/applications/), e a Kora confere a
+assinatura do token que ele envia: sem o Access, o tunnel deixaria seus links abertos para qualquer um.
+
+1. **Tunnel:** no painel Zero Trust, em Networks > Tunnels, crie (ou use) um tunnel e adicione um *public
+   hostname*, como `kora.seudominio.com`, apontando para `http://IP-DO-SERVIDOR:8765`.
+2. **Access:** em Access > Applications, crie uma aplicação *Self-hosted* para o mesmo hostname, com uma
+   política que libera o seu e-mail. Na aplicação, copie a *Application Audience (AUD) Tag*.
+3. **Kora**, em Ajustes (seção "Acesso de fora") ou no `.env`:
+
+   ```
+   WEB_HOSTS=kora.seudominio.com
+   WEB_ALLOWED_USERS=voce@exemplo.com
+   CF_ACCESS_EQUIPE=minha          # de minha.cloudflareaccess.com (Settings > Custom Pages, no Zero Trust)
+   CF_ACCESS_AUD=<a AUD copiada>
+   ```
+
+**Como protege.** Tudo o que passa pelo Cloudflare chega com os cabeçalhos dele (`Cf-Ray`, `Cf-Connecting-IP`).
+Nesses casos a Kora exige o token do Access (`Cf-Access-Jwt-Assertion`), confere a assinatura com as chaves
+públicas da sua equipe, a AUD, o emissor e a validade, e só deixa entrar e-mails de `WEB_ALLOWED_USERS`. Mesmo
+que o cloudflared rode na sua rede, o que vem por ele nunca conta como rede local. Quem entra pelo tunnel vê o
+aviso no topo e não muda quem pode entrar.
 
 ## Rodando no dia a dia
 
@@ -389,6 +424,7 @@ token disputam as mensagens.
 git clone <seu fork> kora && cd kora
 mkdir -p config data vault
 cp .env.example config/.env       # preencha token, chat e IA; VAULT_PATH e DB_PATH são ignorados aqui
+echo WEB_REDE_LOCAL=true >> config/.env   # interface aberta para a sua rede local
 docker compose up -d --build
 docker compose logs -f worker     # ou bot, web
 ```
@@ -409,10 +445,9 @@ docker compose logs -f worker     # ou bot, web
 - **Ajustes:** salvar a aba faz o bot e o worker recarregarem sozinhos em alguns segundos: eles saem quando o
   `.env` muda e o Docker os sobe de novo. Não há timer: o worker processa cada link assim que ele chega. Por isso
   o intervalo dos lotes e o "Processar agora" não se aplicam.
-- **Interface web:** só fica no `127.0.0.1` do servidor, de propósito. Para abrir do seu computador, use um
-  túnel SSH (`ssh -L 8765:127.0.0.1:8765 usuario@servidor` e abra `http://127.0.0.1:8765`) ou o
-  [Tailscale Serve](#acesso-de-fora-tailscale) no servidor. Não publique a porta em `0.0.0.0`: a checagem de
-  acesso confia que ninguém de fora chega a ela sem passar pelo Tailscale.
+- **Interface web:** com `WEB_REDE_LOCAL=true`, abre de qualquer aparelho da rede em `http://IP-DO-SERVIDOR:8765`.
+  Para a internet, use o [Cloudflare Tunnel com o Access](#acesso-de-fora-cloudflare-tunnel) ou o
+  [Tailscale](#acesso-de-fora-tailscale). `KORA_WEB_ENDERECO=127.0.0.1` deixa a porta só no servidor.
 - **yt-dlp:** o worker atualiza o `yt-dlp` a cada partida (`docker compose restart worker` força uma). Para
   atualizar a Kora: `git pull && docker compose up -d --build`.
 - **Ollama em outra máquina:** `OLLAMA_BASE_URL` precisa do IP dela, porque `localhost` é o próprio container.

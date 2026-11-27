@@ -8,6 +8,12 @@ Todas as mudanças relevantes do projeto ficam aqui. O formato segue o
 
 ### Adicionado
 
+- Interface web pela rede local e pelo Cloudflare Tunnel. `WEB_REDE_LOCAL=true` libera, sem login, quem vem de IP
+  privado pelo IP do servidor ou por um nome de `WEB_HOSTS` (nomes estranhos são recusados contra DNS
+  rebinding). Pelo Cloudflare, a Kora exige o token do Cloudflare Access e confere a assinatura com as chaves
+  da equipe, a AUD (`CF_ACCESS_AUD`), o emissor (`CF_ACCESS_EQUIPE`) e a validade, e o e-mail precisa estar em
+  `WEB_ALLOWED_USERS`. Os campos novos ficam em Ajustes. O compose publica a porta na rede
+  (`KORA_WEB_ENDERECO`).
 - Docker: `Dockerfile` e `compose.yaml` sobem o bot, o worker contínuo e a interface web (por exemplo, no
   Proxmox). O `.env` fica em `config/` (`KORA_ENV_FILE`), porque um arquivo montado sozinho não pode ser
   substituído e é assim que a aba Ajustes grava. Sem systemd, `KORA_RECARREGAR=1` faz o bot e o worker

@@ -46,6 +46,11 @@ class Settings(BaseSettings):
     # autorizados a entrar por eles. Vazio = só acesso local.
     web_hosts: str = ""
     web_allowed_users: str = ""
+    # Rede local livre (o servidor no Docker/Proxmox): IP privado com Host que seja IP ou nome de WEB_HOSTS.
+    web_rede_local: bool = False
+    # Cloudflare Tunnel com Cloudflare Access: equipe (minha ou minha.cloudflareaccess.com) e o AUD da aplicação.
+    cf_access_equipe: str = ""
+    cf_access_aud: str = ""
 
     @property
     def web_hosts_lista(self) -> set[str]:

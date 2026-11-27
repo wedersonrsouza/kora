@@ -6,6 +6,7 @@ De fora da máquina só entra pelo Tailscale Serve (veja "Acesso de fora" no REA
 """
 import argparse
 import asyncio
+import ipaddress
 import logging
 import re
 import time
@@ -32,6 +33,7 @@ from ..reclassificar import pendentes as notas_pendentes
 from ..status import estado_ia, idade, linhas_worker
 from ..vault import ler_nota, mover_categoria
 from . import acervo, ajustes
+from . import cloudflare as cloudflare_access
 from .sigilos import chave_do_sigilo
 
 log = logging.getLogger("kora.web")
@@ -83,14 +85,50 @@ LOCAIS = {"127.0.0.1", "localhost", "::1"}
 CABECALHO_USUARIO = "tailscale-user-login"
 
 
+def _ip(texto: str | None):
+    try:
+        return ipaddress.ip_address((texto or "").strip("[]"))
+    except ValueError:
+        return None
+
+
+def _loopback(ip: str | None) -> bool:
+    """Sem endereço (socket local, testes) conta como a própria máquina."""
+    endereco = _ip(ip)
+    return endereco is None or endereco.is_loopback
+
+
+def _rede_local(ip: str | None) -> bool:
+    endereco = _ip(ip)
+    return endereco is not None and endereco.is_private and not endereco.is_loopback
+
+
 def decidir_acesso(host: str, usuario: str, metodo: str, origem: str | None, tipo: str,
-                   hosts_extras: set[str], usuarios: set[str]) -> tuple[str | None, bool]:
+                   hosts_extras: set[str], usuarios: set[str], *, ip: str | None = None,
+                   rede_local: bool = False, cloudflare: bool = False) -> tuple[str | None, bool]:
     """(motivo da recusa ou None, acesso remoto?). Função pura para ser testada sem subir servidor.
 
-    Local: basta o Host ser local. Remoto: o Host precisa estar em WEB_HOSTS e o login do Tailscale em
-    WEB_ALLOWED_USERS. Em toda escrita: JSON e Origin de um host aceito.
+    - Cloudflare Tunnel: remoto; Host de WEB_HOSTS e e-mail (do token do Access, já conferido) em WEB_ALLOWED_USERS.
+    - Própria máquina: Host local vindo do loopback.
+    - Rede local (WEB_REDE_LOCAL): IP privado e Host que seja um IP ou um nome de WEB_HOSTS. Um nome qualquer
+      não entra: é assim que um site malicioso apontaria o próprio domínio para o servidor (DNS rebinding).
+    - Tailscale: remoto; Host de WEB_HOSTS e o login do Tailscale em WEB_ALLOWED_USERS.
+    Em toda escrita: JSON e Origin do próprio host ou de um host aceito.
     """
-    remoto = host not in LOCAIS
+    if cloudflare:
+        remoto = True
+    elif host in LOCAIS and (_loopback(ip) or (rede_local and _rede_local(ip))):
+        remoto = False
+    elif _rede_local(ip) and (_ip(host) or host in hosts_extras) and not usuario:
+        if not rede_local:
+            return "Acesso pela rede local desligado: ligue WEB_REDE_LOCAL", True
+        remoto = False
+    else:
+        remoto = True
+        # O login do Tailscale é um cabeçalho que qualquer um na rede poderia escrever: só vale vindo do
+        # `tailscale serve` desta máquina. Com a rede local liberada, forjá-lo não dá mais do que ela já dá.
+        if usuario and not (_loopback(ip) or rede_local):
+            return "Login do Tailscale só vale pelo tailscale serve desta máquina", remoto
     if remoto and host not in hosts_extras:
         return "Host não permitido", remoto
     if remoto and not usuarios:
@@ -98,11 +136,27 @@ def decidir_acesso(host: str, usuario: str, metodo: str, origem: str | None, tip
     if remoto and usuario.lower() not in usuarios:
         return "Usuário não autorizado", remoto
     if metodo not in ("GET", "HEAD", "OPTIONS"):
-        if origem and urlsplit(origem).hostname not in LOCAIS | hosts_extras:
+        if origem and urlsplit(origem).hostname not in LOCAIS | hosts_extras | {host}:
             return "Origem não permitida", remoto
         if not tipo.startswith("application/json"):
             return "Envie JSON", remoto
     return None, remoto
+
+
+CABECALHOS_CLOUDFLARE = ("cf-ray", "cf-connecting-ip", "cf-access-jwt-assertion")
+_access: dict[tuple[str, str], cloudflare_access.Access] = {}
+
+
+def email_cloudflare(settings, token: str) -> str:
+    """E-mail do token do Cloudflare Access, ou "" se ele não vale."""
+    chave = (settings.cf_access_equipe, settings.cf_access_aud)
+    if chave not in _access:
+        _access[chave] = cloudflare_access.Access(*chave)
+    try:
+        return _access[chave].email(token)
+    except ValueError as e:
+        log.warning("acesso pelo Cloudflare recusado: %s", str(e)[:150])
+        return ""
 
 
 class SoLocal:
@@ -115,11 +169,22 @@ class SoLocal:
         if scope["type"] == "http":
             req = Request(scope)
             s = get_settings()
-            usuario = req.headers.get(CABECALHO_USUARIO, "")
-            erro, remoto = decidir_acesso(
-                (urlsplit("//" + req.headers.get("host", "")).hostname or "").lower(), usuario, req.method,
-                req.headers.get("origin"), req.headers.get("content-type", ""),
-                s.web_hosts_lista, s.web_users_lista)
+            # O que passa pelo Cloudflare sempre chega com estes cabeçalhos (a borda do Cloudflare os põe).
+            pelo_cloudflare = any(req.headers.get(c) for c in CABECALHOS_CLOUDFLARE)
+            erro = None
+            if pelo_cloudflare:
+                token = req.headers.get("cf-access-jwt-assertion") or req.cookies.get("CF_Authorization", "")
+                if not (s.cf_access_equipe and s.cf_access_aud):
+                    erro = "Acesso pelo Cloudflare sem o Access configurado: defina CF_ACCESS_EQUIPE e CF_ACCESS_AUD"
+                usuario = email_cloudflare(s, token) if token and not erro else ""
+            else:
+                usuario = req.headers.get(CABECALHO_USUARIO, "")
+            if not erro:
+                erro, remoto = decidir_acesso(
+                    (urlsplit("//" + req.headers.get("host", "")).hostname or "").lower(), usuario, req.method,
+                    req.headers.get("origin"), req.headers.get("content-type", ""),
+                    s.web_hosts_lista, s.web_users_lista, ip=(scope.get("client") or (None,))[0],
+                    rede_local=s.web_rede_local, cloudflare=pelo_cloudflare)
             if erro:
                 resposta = JSONResponse({"erro": erro}, status_code=403) if req.url.path.startswith("/api/") \
                     else PlainTextResponse(erro, status_code=403)

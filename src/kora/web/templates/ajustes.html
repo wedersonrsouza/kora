@@ -129,11 +129,22 @@
 
     <section class="bloco" id="acesso">
       <h2>Acesso de fora</h2>
-      <p class="mudo">Para abrir a Kora no celular ou em outro computador pela sua rede privada do Tailscale (veja o README).
-        Só entra quem usa um endereço da lista e um e-mail autorizado. Vale na hora, sem reiniciar.
-        {% if remoto %}Para mudar isto, abra a Kora pelo próprio computador.{% endif %}</p>
-      {{ campo("Endereços aceitos", "WEB_HOSTS", a.web_hosts, "Nome do host no Tailscale, como meu-pc.rede.ts.net. Vários, separados por vírgula.", "text", "readonly" if remoto else "") }}
-      {{ campo("E-mails autorizados", "WEB_ALLOWED_USERS", a.web_allowed_users, "O login da conta no Tailscale. Vazio bloqueia todo acesso de fora.", "text", "readonly" if remoto else "") }}
+      <p class="mudo">Para abrir a Kora em outros aparelhos: pela rede local, pelo Tailscale ou pelo Cloudflare Tunnel com
+        o Cloudflare Access (veja o README). De fora, só entra quem usa um endereço da lista e um e-mail autorizado.
+        Vale na hora, sem reiniciar.
+        {% if remoto %}Para mudar isto, abra a Kora pelo próprio computador ou pela rede local.{% endif %}</p>
+      <div class="campo">
+        <label for="c-WEB_REDE_LOCAL">Rede local</label>
+        <select id="c-WEB_REDE_LOCAL" name="WEB_REDE_LOCAL" {% if remoto %}disabled{% endif %}>
+          <option value="false" {% if not a.web_rede_local %}selected{% endif %}>Só nesta máquina</option>
+          <option value="true" {% if a.web_rede_local %}selected{% endif %}>Livre para a rede local, sem login</option>
+        </select>
+        <p class="ajuda">Aparelhos da sua rede abrem pelo IP do servidor (ex.: http://192.168.0.10:8765) ou por um nome da lista abaixo.</p>
+      </div>
+      {{ campo("Endereços aceitos", "WEB_HOSTS", a.web_hosts, "Nomes usados para chegar à Kora: o host do Tailscale (meu-pc.rede.ts.net), o do Cloudflare Tunnel (kora.seudominio.com) ou um nome da rede local. Vários, separados por vírgula.", "text", "readonly" if remoto else "") }}
+      {{ campo("E-mails autorizados", "WEB_ALLOWED_USERS", a.web_allowed_users, "O login no Tailscale ou no Cloudflare Access. Vazio bloqueia todo acesso de fora.", "text", "readonly" if remoto else "") }}
+      {{ campo("Equipe do Cloudflare Access", "CF_ACCESS_EQUIPE", a.cf_access_equipe, "O nome da equipe no Zero Trust, como minha (de minha.cloudflareaccess.com). Só para o Cloudflare Tunnel.", "text", "readonly" if remoto else "") }}
+      {{ campo("AUD da aplicação", "CF_ACCESS_AUD", a.cf_access_aud, "A etiqueta Application Audience (AUD) da aplicação da Kora no Access. Sem ela, todo acesso pelo Cloudflare é recusado.", "text", "readonly" if remoto else "") }}
     </section>
 
     <div class="barra" id="barra" hidden>

@@ -11,6 +11,7 @@
 #
 # Variáveis opcionais, num arquivo .env ao lado deste compose ou no ambiente:
 #   KORA_VAULT=/caminho/do/vault   KORA_UID=1000   KORA_GID=1000   TZ=America/Sao_Paulo   KORA_WEB_PORTA=8765
+#   KORA_WEB_ENDERECO=0.0.0.0 (onde a interface escuta no servidor)
 
 x-ambiente: &ambiente
   KORA_ENV_FILE: /app/config/.env
@@ -50,9 +51,9 @@ services:
     <<: *kora
     command: ["kora-web", "--host", "0.0.0.0"]
     ports:
-      # Só no 127.0.0.1 do host. NÃO troque por "8765:8765": a interface confia que ninguém de fora chega a ela
-      # sem passar pelo Tailscale Serve (veja "Acesso de fora" no README).
-      - "127.0.0.1:${KORA_WEB_PORTA:-8765}:8765"
+      # Na rede local. Quem entra é decidido pela própria Kora: WEB_REDE_LOCAL para a rede, Cloudflare Access para
+      # o tunnel (veja "Acesso de fora" no README). KORA_WEB_ENDERECO=127.0.0.1 deixa só no servidor.
+      - "${KORA_WEB_ENDERECO:-0.0.0.0}:${KORA_WEB_PORTA:-8765}:8765"
 
 volumes:
   cache:
