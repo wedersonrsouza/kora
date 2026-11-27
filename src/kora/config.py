@@ -3,9 +3,11 @@ from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from .recarga import env_path
+
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(env_file=env_path(), extra="ignore")
 
     telegram_bot_token: str
     telegram_allowed_chat_id: int

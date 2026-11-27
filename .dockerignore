@@ -1,0 +1,16 @@
+.git
+.venv
+.vscode
+.pytest_cache
+**/__pycache__
+.env
+config
+data
+vault
+tests
+docs
+marca
+spike
+tmp
+kora.bat
+cookies*.txt

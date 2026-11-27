@@ -8,6 +8,7 @@ from pathlib import Path
 from .config import Settings, get_settings
 from .db import CONCLUIDO, FALHOU, Item, Queue
 from .agenda import registrar_execucao
+from . import recarga
 from .capas import anexar as anexar_capa
 from .classificar import classificar
 from .extractors.meta import Meta, fetch_meta
@@ -175,11 +176,20 @@ def main() -> None:
     threading.Thread(target=batimento, args=(settings.heartbeat_path,), daemon=True).start()
     log.info("worker contínuo iniciado")
     try:
-        while True:
-            if not run_once(queue, settings, provider):
-                time.sleep(IDLE_SLEEP)
+        loop_continuo(queue, settings, provider, recarga.Vigia() if recarga.ATIVO else None)
     except KeyboardInterrupt:
         log.info("worker encerrado")
+
+
+def loop_continuo(queue: Queue, settings: Settings, provider: Provider | None, vigia=None) -> None:
+    """Processa um item por vez para sempre. Com vigia (Docker), volta quando o .env muda, entre um item e
+    outro: o processo sai e o Docker o sobe com as configurações novas."""
+    while True:
+        if not run_once(queue, settings, provider):
+            time.sleep(IDLE_SLEEP)
+        if vigia and vigia.mudou():
+            log.info(".env mudou; saindo para recarregar as configurações")
+            return
 
 
 if __name__ == "__main__":

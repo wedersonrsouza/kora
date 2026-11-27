@@ -6,12 +6,13 @@ from pathlib import Path
 
 import httpx
 
-from .. import taxonomia
+from .. import recarga, taxonomia
+from ..recarga import env_path
 from ..agenda import TIMER, _systemctl, conferir_timer, iniciar_lote
 from ..config import Settings, get_settings
 from ..llm import PROVEDORES, build_provider
 
-ENV = Path(".env")
+ENV = env_path()
 DROPIN = Path.home() / ".config/systemd/user" / f"{TIMER}.d" / "intervalo.conf"
 
 WHISPER_MODELOS = ("tiny", "base", "small", "medium", "large-v3")
@@ -243,6 +244,11 @@ def aplicar(env: dict[str, str], categorias: dict[str, str] | None, lotes: dict 
     if categorias is not None:
         taxonomia.salvar(categorias)
         passos.append(Passo("Categorias gravadas", True))
+    if recarga.ATIVO:
+        # Docker: não há systemd nem timer; o worker roda direto e o bot e ele vigiam o .env.
+        if env or categorias is not None:
+            passos.append(Passo("Bot e worker recarregam sozinhos em alguns segundos", True))
+        return passos
     mudou_timer = bool(lotes) and gravar_intervalo(lotes)
     if mudou_timer:
         passos.append(Passo("Intervalo dos lotes gravado", True))

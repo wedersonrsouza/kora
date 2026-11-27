@@ -1,0 +1,58 @@
+# Kora em Docker (por exemplo, num container LXC ou numa VM do Proxmox). Passo a passo em "Docker" no README.
+#
+#   mkdir -p config data vault && cp .env.example config/.env   # e preencha o config/.env
+#   docker compose up -d --build
+#   docker compose logs -f worker
+#
+# Pastas no host (ao lado deste arquivo, ou onde as variáveis abaixo apontarem):
+#   config/  .env da Kora (a aba Ajustes grava aqui) e, se usar, o cookies.txt do Instagram
+#   data/    fila SQLite, categorias e estado do worker
+#   vault/   o vault do Obsidian (KORA_VAULT aponta para outro lugar)
+#
+# Variáveis opcionais, num arquivo .env ao lado deste compose ou no ambiente:
+#   KORA_VAULT=/caminho/do/vault   KORA_UID=1000   KORA_GID=1000   TZ=America/Sao_Paulo   KORA_WEB_PORTA=8765
+
+x-ambiente: &ambiente
+  KORA_ENV_FILE: /app/config/.env
+  # Sem systemd: o bot e o worker saem quando o .env muda e o Docker os sobe de novo com as configurações novas.
+  KORA_RECARREGAR: "1"
+  # Estes valem mais que o config/.env: são os caminhos dentro do container.
+  VAULT_PATH: /vault
+  DB_PATH: /app/data/queue.sqlite
+  TZ: ${TZ:-America/Sao_Paulo}
+
+x-kora: &kora
+  build: .
+  image: kora:local
+  restart: unless-stopped
+  # Mesmo dono dos arquivos do vault: as notas saem editáveis pelo Obsidian, Syncthing etc.
+  user: "${KORA_UID:-1000}:${KORA_GID:-1000}"
+  environment: *ambiente
+  volumes:
+    - ./config:/app/config
+    - ./data:/app/data
+    - ${KORA_VAULT:-./vault}:/vault
+    - cache:/app/cache   # modelo do Whisper, baixado uma vez
+
+services:
+  bot:
+    <<: *kora
+    command: ["kora-bot"]
+
+  worker:
+    <<: *kora
+    command: ["kora-worker"]
+    environment:
+      <<: *ambiente
+      KORA_ATUALIZAR_YTDLP: "1"
+
+  web:
+    <<: *kora
+    command: ["kora-web", "--host", "0.0.0.0"]
+    ports:
+      # Só no 127.0.0.1 do host. NÃO troque por "8765:8765": a interface confia que ninguém de fora chega a ela
+      # sem passar pelo Tailscale Serve (veja "Acesso de fora" no README).
+      - "127.0.0.1:${KORA_WEB_PORTA:-8765}:8765"
+
+volumes:
+  cache:

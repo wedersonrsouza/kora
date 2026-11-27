@@ -4,6 +4,7 @@ import logging
 from telegram import Update
 from telegram.ext import Application, CommandHandler, ContextTypes, MessageHandler, filters
 
+from . import recarga
 from .agenda import iniciar_lote
 from .busca import buscar, formatar
 from .config import get_settings
@@ -144,10 +145,24 @@ async def on_error(update: object, context: ContextTypes.DEFAULT_TYPE) -> None:
         await update.effective_message.reply_text("Deu erro aqui. Detalhes no log do bot.")
 
 
+async def vigiar_env(app: Application) -> None:
+    """Docker: sai quando o .env muda (a aba Ajustes salvou); o Docker sobe o bot de novo com ele."""
+    vigia = recarga.Vigia()
+    while not vigia.mudou():
+        await asyncio.sleep(recarga.INTERVALO)
+    log.info(".env mudou; saindo para recarregar as configurações")
+    app.stop_running()
+
+
+async def ao_iniciar(app: Application) -> None:
+    if recarga.ATIVO:
+        app.create_task(vigiar_env(app))
+
+
 def main() -> None:
     settings = get_settings()
     configurar(settings.log_level)
-    app = Application.builder().token(settings.telegram_bot_token).build()
+    app = Application.builder().token(settings.telegram_bot_token).post_init(ao_iniciar).build()
     app.bot_data["queue"] = Queue(settings.db_path)
     app.bot_data["settings"] = settings
     only_me = filters.Chat(chat_id=settings.telegram_allowed_chat_id)

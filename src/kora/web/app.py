@@ -326,10 +326,13 @@ app = Starlette(
 def main() -> None:
     ap = argparse.ArgumentParser(description="Interface web local da Kora.")
     ap.add_argument("--porta", type=int, default=PORTA_PADRAO)
+    # Só o Docker usa 0.0.0.0, e publica a porta apenas no 127.0.0.1 da máquina: a checagem de Host confia
+    # que ninguém de fora chega aqui a não ser pelo Tailscale.
+    ap.add_argument("--host", default="127.0.0.1", help="endereço de escuta (padrão: 127.0.0.1)")
     args = ap.parse_args()
     configurar(get_settings().log_level)
-    log.info("Kora em http://127.0.0.1:%s", args.porta)
-    uvicorn.run(app, host="127.0.0.1", port=args.porta, log_level="warning")
+    log.info("Kora em http://%s:%s", args.host, args.porta)
+    uvicorn.run(app, host=args.host, port=args.porta, log_level="warning")
 
 
 if __name__ == "__main__":

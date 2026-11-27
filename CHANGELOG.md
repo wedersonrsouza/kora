@@ -8,6 +8,12 @@ Todas as mudanças relevantes do projeto ficam aqui. O formato segue o
 
 ### Adicionado
 
+- Docker: `Dockerfile` e `compose.yaml` sobem o bot, o worker contínuo e a interface web (por exemplo, no
+  Proxmox). O `.env` fica em `config/` (`KORA_ENV_FILE`), porque um arquivo montado sozinho não pode ser
+  substituído e é assim que a aba Ajustes grava. Sem systemd, `KORA_RECARREGAR=1` faz o bot e o worker
+  saírem quando o `.env` muda, e o Docker os sobe com as configurações novas. O worker atualiza o `yt-dlp` a
+  cada partida. `kora-web --host` escolhe o endereço de escuta; no compose a porta só é publicada no
+  127.0.0.1 do servidor.
 - `kora.bat` para o Windows: sobe o bot, o worker e a interface web em janelas próprias e abre a interface;
   `kora.bat status` e `kora.bat parar`. Recusa subir se algum já estiver rodando (dois bots com o mesmo
   token disputam as mensagens).

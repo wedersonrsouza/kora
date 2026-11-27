@@ -377,6 +377,48 @@ Para mudar o ritmo, use a aba Ajustes da [interface web](#interface-web) ou edit
 
 Os logs de HTTP ficam silenciados de propósito: a URL da API do Telegram carrega o token do bot.
 
+### Docker (Proxmox, servidor)
+
+O `compose.yaml` sobe o bot, o worker contínuo e a interface web, cada um num container da mesma imagem. Serve
+para deixar a Kora ligada num servidor, como um container LXC ou uma VM do Proxmox.
+
+**Antes de subir:** pare a Kora em qualquer outra máquina (`kora.bat parar`, por exemplo). Dois bots com o mesmo
+token disputam as mensagens.
+
+```bash
+git clone <seu fork> kora && cd kora
+mkdir -p config data vault
+cp .env.example config/.env       # preencha token, chat e IA; VAULT_PATH e DB_PATH são ignorados aqui
+docker compose up -d --build
+docker compose logs -f worker     # ou bot, web
+```
+
+- **Pastas:** `config/` guarda o `.env` (a aba Ajustes grava nele) e o `cookies.txt` do Instagram, se usar
+  (`IMAGENS_COOKIES=/app/config/cookies.txt`). `data/` guarda a fila. O vault fica em `vault/`, ou onde
+  `KORA_VAULT` apontar. Para levar a fila de outra máquina, copie `data/queue.sqlite` e `data/categorias.json`
+  com a Kora parada nas duas.
+- **Variáveis do compose:** num `.env` ao lado do `compose.yaml` (não confunda com o `config/.env`).
+  `KORA_VAULT` (caminho do vault no servidor), `KORA_UID` e `KORA_GID` (dono dos arquivos do vault, padrão
+  1000), `TZ` (padrão `America/Sao_Paulo`) e `KORA_WEB_PORTA` (padrão 8765).
+- **Permissões:** os containers rodam como `KORA_UID:KORA_GID` (padrão 1000:1000), que precisa poder escrever em
+  `config/`, `data/` e no vault. Se você criou as pastas como `root` (comum no Proxmox), rode
+  `chown -R 1000:1000 config data vault` ou ponha em `KORA_UID`/`KORA_GID` o dono do vault
+  (`stat -c '%u:%g' vault`).
+- **Vault:** o Obsidian precisa enxergar as notas que o servidor grava. Sincronize a pasta do vault com
+  Syncthing, Obsidian Sync ou um compartilhamento de rede.
+- **Ajustes:** salvar a aba faz o bot e o worker recarregarem sozinhos em alguns segundos: eles saem quando o
+  `.env` muda e o Docker os sobe de novo. Não há timer: o worker processa cada link assim que ele chega. Por isso
+  o intervalo dos lotes e o "Processar agora" não se aplicam.
+- **Interface web:** só fica no `127.0.0.1` do servidor, de propósito. Para abrir do seu computador, use um
+  túnel SSH (`ssh -L 8765:127.0.0.1:8765 usuario@servidor` e abra `http://127.0.0.1:8765`) ou o
+  [Tailscale Serve](#acesso-de-fora-tailscale) no servidor. Não publique a porta em `0.0.0.0`: a checagem de
+  acesso confia que ninguém de fora chega a ela sem passar pelo Tailscale.
+- **yt-dlp:** o worker atualiza o `yt-dlp` a cada partida (`docker compose restart worker` força uma). Para
+  atualizar a Kora: `git pull && docker compose up -d --build`.
+- **Ollama em outra máquina:** `OLLAMA_BASE_URL` precisa do IP dela, porque `localhost` é o próprio container.
+- **Proxmox LXC:** o Docker dentro de um container LXC pede `nesting` ligado (Opções > Recursos do container;
+  num LXC sem privilégios, também `keyctl`). Numa VM não precisa de nada.
+
 ## Estrutura do repositório
 
 ```
