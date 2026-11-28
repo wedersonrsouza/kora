@@ -8,6 +8,9 @@ Todas as mudanças relevantes do projeto ficam aqui. O formato segue o
 
 ### Adicionado
 
+- Acesso recusado à interface web fica no log com host, IP e caminho. Pelo Cloudflare, a tela de erro diz o
+  motivo: nome que chegou fora de `WEB_HOSTS`, pedido sem o token do Access, token recusado (equipe ou AUD)
+  ou e-mail fora de `WEB_ALLOWED_USERS`.
 - Interface web pela rede local e pelo Cloudflare Tunnel. `WEB_REDE_LOCAL=true` libera, sem login, quem vem de IP
   privado pelo IP do servidor ou por um nome de `WEB_HOSTS` (nomes estranhos são recusados contra DNS
   rebinding). Pelo Cloudflare, a Kora exige o token do Cloudflare Access e confere a assinatura com as chaves

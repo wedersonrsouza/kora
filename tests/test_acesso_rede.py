@@ -191,3 +191,27 @@ def test_login_do_tailscale_forjado_na_rede_nao_entra():
     assert decide(**ts, ip="127.0.0.1", rede_local=False) == (None, True)
     assert decide(**ts, ip="192.168.1.20", rede_local=False)[0]
     assert decide(**ts, ip="172.17.0.1", rede_local=True) == (None, True)  # Docker: chega pelo gateway
+
+
+def test_recusa_registra_host_ip_e_caminho_no_log(s, caplog, monkeypatch):
+    monkeypatch.setattr(webapp, "email_cloudflare", lambda settings, tok: EU)
+    c = TestClient(app, base_url="https://192.168.1.50:8765", client=("172.18.0.5", 50000))
+    with caplog.at_level("WARNING", logger="kora.web"):
+        r = c.get("/", headers={"cf-ray": "abc", "cf-access-jwt-assertion": "x"}, )
+    assert r.status_code == 403
+    linha = next(m for m in caplog.messages if "acesso recusado" in m)
+    assert "host=192.168.1.50" in linha and "ip=172.18.0.5" in linha and "cloudflare=sim" in linha
+    assert "dica" in r.text.lower() and "HTTP Host Header" in r.text
+
+
+@pytest.mark.parametrize("token, email, trecho", [
+    (None, "", "sem o token"),
+    ("x", "", "CF_ACCESS_AUD"),
+    ("x", "outro@x.com", "outro@x.com"),
+])
+def test_tunel_explica_por_que_o_usuario_nao_entrou(s, monkeypatch, token, email, trecho):
+    monkeypatch.setattr(webapp, "email_cloudflare", lambda settings, tok: email)
+    c = TestClient(app, base_url=f"https://{TUNEL}", client=("172.18.0.5", 50000))
+    cabecalhos = {"cf-ray": "abc", **({"cf-access-jwt-assertion": token} if token else {})}
+    r = c.get("/", headers=cabecalhos)
+    assert r.status_code == 403 and "Usuário não autorizado" in r.text and trecho in r.text

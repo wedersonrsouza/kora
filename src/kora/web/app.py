@@ -177,15 +177,31 @@ class SoLocal:
                 if not (s.cf_access_equipe and s.cf_access_aud):
                     erro = "Acesso pelo Cloudflare sem o Access configurado: defina CF_ACCESS_EQUIPE e CF_ACCESS_AUD"
                 usuario = email_cloudflare(s, token) if token and not erro else ""
+                if not token:
+                    motivo_cf = ("o pedido chegou sem o token do Cloudflare Access: crie no Access uma aplicação "
+                                 "Self-hosted para este hostname")
+                elif not usuario:
+                    motivo_cf = ("o token do Cloudflare Access não foi aceito: confira CF_ACCESS_EQUIPE e "
+                                 "CF_ACCESS_AUD (o motivo exato está no log da web)")
+                else:
+                    motivo_cf = f"o Cloudflare Access informou {usuario}, que não está em WEB_ALLOWED_USERS"
             else:
                 usuario = req.headers.get(CABECALHO_USUARIO, "")
+            host = (urlsplit("//" + req.headers.get("host", "")).hostname or "").lower()
+            ip = (scope.get("client") or (None,))[0]
             if not erro:
                 erro, remoto = decidir_acesso(
-                    (urlsplit("//" + req.headers.get("host", "")).hostname or "").lower(), usuario, req.method,
-                    req.headers.get("origin"), req.headers.get("content-type", ""),
-                    s.web_hosts_lista, s.web_users_lista, ip=(scope.get("client") or (None,))[0],
-                    rede_local=s.web_rede_local, cloudflare=pelo_cloudflare)
+                    host, usuario, req.method, req.headers.get("origin"), req.headers.get("content-type", ""),
+                    s.web_hosts_lista, s.web_users_lista, ip=ip, rede_local=s.web_rede_local,
+                    cloudflare=pelo_cloudflare)
             if erro:
+                log.warning("acesso recusado: %s (host=%s ip=%s cloudflare=%s %s %s)", erro, host, ip,
+                            "sim" if pelo_cloudflare else "não", req.method, req.url.path)
+                if pelo_cloudflare and erro == "Usuário não autorizado":
+                    erro += f": {motivo_cf}"
+                if pelo_cloudflare and erro == "Host não permitido":
+                    erro += (f". Nome recebido: {host}. Dica: ponha esse nome em WEB_HOSTS ou, no Cloudflare "
+                             "Tunnel, defina o HTTP Host Header do public hostname com o seu domínio")
                 resposta = JSONResponse({"erro": erro}, status_code=403) if req.url.path.startswith("/api/") \
                     else PlainTextResponse(erro, status_code=403)
                 await resposta(scope, receive, send)
