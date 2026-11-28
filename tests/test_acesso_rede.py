@@ -215,3 +215,11 @@ def test_tunel_explica_por_que_o_usuario_nao_entrou(s, monkeypatch, token, email
     cabecalhos = {"cf-ray": "abc", **({"cf-access-jwt-assertion": token} if token else {})}
     r = c.get("/", headers=cabecalhos)
     assert r.status_code == 403 and "Usuário não autorizado" in r.text and trecho in r.text
+
+
+def test_recusa_por_aud_ou_emissor_diz_o_que_chegou_no_token(chave):
+    with pytest.raises(ValueError, match="aud123-errada") as e:
+        cloudflare.Access("minha", "outra", client=access(chave).client).email(token(chave, aud="aud123-errada"))
+    assert "CF_ACCESS_AUD" in str(e.value)
+    with pytest.raises(ValueError, match="https://outra.cloudflareaccess.com"):
+        access(chave).email(token(chave, iss="https://outra.cloudflareaccess.com"))

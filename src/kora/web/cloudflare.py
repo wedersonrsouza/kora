@@ -40,12 +40,24 @@ class Access:
             raise ValueError("token assinado por chave desconhecida")
         return self._chaves[kid]
 
+    @staticmethod
+    def _nao_conferido(token: str, campo: str) -> str:
+        valor = jwt.decode(token, options={"verify_signature": False}).get(campo, "")
+        return ", ".join(valor) if isinstance(valor, list) else str(valor)
+
     def email(self, token: str) -> str:
         """E-mail de quem fez login, em minúsculas. ValueError se o token não vale."""
         try:
             kid = jwt.get_unverified_header(token).get("kid") or ""
             dados = jwt.decode(token, self._chave(kid).key, algorithms=["RS256"], audience=self.aud,
                                issuer=self.emissor, options={"require": ["exp", "aud", "iss"]})
+        except jwt.InvalidAudienceError as e:
+            # AUD e emissor não são segredo: mostrar o que veio poupa caçar o valor no painel do Cloudflare.
+            raise ValueError(f"AUD diferente: o token veio da aplicação {self._nao_conferido(token, 'aud')}; "
+                             "use esse valor em CF_ACCESS_AUD") from e
+        except jwt.InvalidIssuerError as e:
+            raise ValueError(f"equipe diferente: o token veio de {self._nao_conferido(token, 'iss')}; "
+                             "use esse nome em CF_ACCESS_EQUIPE") from e
         except (jwt.PyJWTError, httpx.HTTPError, KeyError) as e:
             raise ValueError(f"token do Cloudflare Access inválido: {e}") from e
         email = str(dados.get("email") or "").strip().lower()

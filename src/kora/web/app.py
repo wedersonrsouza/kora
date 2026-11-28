@@ -155,7 +155,7 @@ def email_cloudflare(settings, token: str) -> str:
     try:
         return _access[chave].email(token)
     except ValueError as e:
-        log.warning("acesso pelo Cloudflare recusado: %s", str(e)[:150])
+        log.warning("acesso pelo Cloudflare recusado: %s", str(e)[:300])
         return ""
 
 
