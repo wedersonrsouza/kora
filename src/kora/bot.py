@@ -2,6 +2,7 @@ import asyncio
 import logging
 
 from telegram import Update
+from telegram.error import NetworkError, TimedOut
 from telegram.ext import Application, CommandHandler, ContextTypes, MessageHandler, filters
 
 from . import recarga
@@ -140,6 +141,10 @@ async def on_processar(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
 
 async def on_error(update: object, context: ContextTypes.DEFAULT_TYPE) -> None:
     """Sem isto, uma falha num comando só aparece no log e o usuário vê o bot mudo."""
+    if isinstance(context.error, (NetworkError, TimedOut)) and not isinstance(update, Update):
+        # O Telegram oscila (502, timeout) e a biblioteca tenta de novo sozinha: não é defeito da Kora.
+        log.warning("Telegram instável (%s); tentando de novo", context.error)
+        return
     log.error("erro ao tratar a mensagem", exc_info=context.error)
     if isinstance(update, Update) and update.effective_message:
         await update.effective_message.reply_text("Deu erro aqui. Detalhes no log do bot.")
@@ -155,14 +160,26 @@ async def vigiar_env(app: Application) -> None:
 
 
 async def ao_iniciar(app: Application) -> None:
+    # Tarefa própria (não app.create_task, que reclama antes de o bot rodar) e cancelada em ao_parar.
     if recarga.ATIVO:
-        app.create_task(vigiar_env(app))
+        app.bot_data["vigia_env"] = asyncio.get_running_loop().create_task(vigiar_env(app))
+
+
+async def ao_parar(app: Application) -> None:
+    tarefa = app.bot_data.pop("vigia_env", None)
+    if tarefa and not tarefa.done():
+        tarefa.cancel()
+        try:
+            await tarefa
+        except asyncio.CancelledError:
+            pass
 
 
 def main() -> None:
     settings = get_settings()
     configurar(settings.log_level)
-    app = Application.builder().token(settings.telegram_bot_token).post_init(ao_iniciar).build()
+    app = (Application.builder().token(settings.telegram_bot_token)
+           .post_init(ao_iniciar).post_stop(ao_parar).build())
     app.bot_data["queue"] = Queue(settings.db_path)
     app.bot_data["settings"] = settings
     only_me = filters.Chat(chat_id=settings.telegram_allowed_chat_id)

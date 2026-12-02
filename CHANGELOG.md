@@ -54,6 +54,10 @@ Todas as mudanças relevantes do projeto ficam aqui. O formato segue o
 
 ### Corrigido
 
+- Bot no Docker: a vigia do `.env` deixava `PTBUserWarning` na partida e `Task was destroyed but it is
+  pending!` a cada parada; agora é uma tarefa própria, cancelada quando o bot para. Oscilação da rede do
+  Telegram (`Bad Gateway`, timeout) vira um aviso de uma linha em vez de traceback, já que a biblioteca tenta
+  de novo sozinha.
 - Telas anti-robô viravam nota: com o JSON bloqueado, o Reddit devolve uma página "Prove your humanity" e o título
   dela entrava como título do post (a IA ainda inventava um resumo). Páginas de bloqueio (Reddit, Cloudflare e
   afins) agora contam como falha; depois das tentativas, o bot avisa e, no Reddit, sugere mandar um print.
