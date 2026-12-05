@@ -252,6 +252,11 @@ vira `outros`, tags são normalizadas e resumo vazio é rejeitado.
 | `ollama` | `/api/chat` com schema | `gemma4` | Grátis e local; mais lento e menos preciso na categoria |
 | `openai` | Qualquer API no padrão OpenAI (`/chat/completions`) | definido em `OPENAI_MODEL` | OpenAI, OpenRouter, Groq, LM Studio, vLLM, llama.cpp server… Tenta `json_schema`, cai para `json_object` e por fim para o schema no prompt, e lembra o que o servidor aceitou. Chave opcional; `OPENAI_VISAO=true` manda as imagens. No OpenCode Go use `https://opencode.ai/inference/go/v1` (a Kora manda o `x-opencode-session` que ele exige) e um modelo que aceite `chat-completions`. Em modelos que raciocinam, `OPENAI_RACIOCINIO=none` deixa cada nota de 4 a 5 vezes mais rápida |
 
+Na aba Ajustes, o provedor `openai` tem **pré-configurações**: *OpenAI* (`gpt-5.4`, raciocínio baixo, com
+imagens) e *OpenCode Go* (`glm-5.3-flash`, raciocínio desligado). Um clique preenche endereço, modelo,
+raciocínio e visão; a chave é sua e precisa ser trocada se você mudar de serviço. Nos modelos GPT-5 da OpenAI,
+que recusam `max_tokens` e temperatura fora do padrão, a Kora ajusta o pedido sozinha.
+
 Exemplo com o OpenRouter:
 
 ```bash

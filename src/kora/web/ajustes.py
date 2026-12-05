@@ -29,6 +29,18 @@ INTEIROS = {"MAX_AUDIO_MINUTES": (1, 600), "LLM_MAX_CHARS": (1000, 100000), "LLM
 CAMPOS = SEGREDOS | TEXTOS | BOOLEANOS | ACESSO | INTEIROS.keys() | {"LLM_PROVIDER", "WHISPER_MODEL", "OPENAI_RACIOCINIO"}
 
 
+# Pré-configurações do provedor `openai`: um clique preenche endereço, modelo, raciocínio e visão. A chave continua
+# sendo de quem usa (cada serviço tem a sua).
+PREDEFINICOES = [
+    {"nome": "OpenAI", "ajuda": "Gere a chave em platform.openai.com/api-keys e cole abaixo.",
+     "valores": {"OPENAI_BASE_URL": "https://api.openai.com/v1", "OPENAI_MODEL": "gpt-5.4",
+                 "OPENAI_RACIOCINIO": "low", "OPENAI_VISAO": "true"}},
+    {"nome": "OpenCode Go", "ajuda": "Use a chave da assinatura Go (opencode.ai). Modelos baratos e rápidos para resumir.",
+     "valores": {"OPENAI_BASE_URL": "https://opencode.ai/inference/go/v1", "OPENAI_MODEL": "glm-5.3-flash",
+                 "OPENAI_RACIOCINIO": "none", "OPENAI_VISAO": "false"}},
+]
+
+
 class ErroDeAjuste(ValueError):
     pass
 
@@ -144,6 +156,7 @@ def estado(settings: Settings) -> dict:
         "openai_base_url": settings.openai_base_url,
         "openai_visao": settings.openai_visao,
         "openai_raciocinio": settings.openai_raciocinio,
+        "predefinicoes": PREDEFINICOES,
         "chaves": {k: bool(env.get(k)) for k in sorted(SEGREDOS)},
         "web_hosts": settings.web_hosts,
         "web_allowed_users": settings.web_allowed_users,

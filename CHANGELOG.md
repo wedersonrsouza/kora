@@ -8,6 +8,8 @@ Todas as mudanças relevantes do projeto ficam aqui. O formato segue o
 
 ### Adicionado
 
+- Pré-configurações do provedor `openai` na aba Ajustes: *OpenAI* e *OpenCode Go* preenchem endereço,
+  modelo, raciocínio e visão com um clique.
 - Acesso recusado à interface web fica no log com host, IP e caminho. Pelo Cloudflare, a tela de erro diz o
   motivo: nome que chegou fora de `WEB_HOSTS`, pedido sem o token do Access, token recusado (equipe ou AUD)
   ou e-mail fora de `WEB_ALLOWED_USERS`.

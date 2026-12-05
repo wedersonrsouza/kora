@@ -23,6 +23,20 @@
     if (atual === "ollama") carregarModelos();
   }
 
+  // Pré-configurações (OpenAI, OpenCode Go): preenchem os campos do provedor; quem salva é o usuário.
+  form.querySelectorAll("[data-predefinicao]").forEach((botao) => {
+    botao.addEventListener("click", () => {
+      const valores = JSON.parse(botao.dataset.predefinicao);
+      for (const [nome, valor] of Object.entries(valores)) {
+        const el = form.querySelector(`[name=${nome}]`);
+        if (el) { el.value = valor; el.dispatchEvent(new Event("input", { bubbles: true })); }
+      }
+      form.querySelectorAll("[data-predefinicao]").forEach((b) => b.setAttribute("aria-pressed", String(b === botao)));
+      document.getElementById("ajuda-predefinicao").textContent = botao.dataset.ajuda;
+      atualizarBarra();
+    });
+  });
+
   function atualizarBarra() {
     const mudou = instantaneo() !== inicial;
     barra.hidden = !mudou;

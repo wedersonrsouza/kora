@@ -56,6 +56,16 @@
         <datalist id="modelos-ollama"></datalist>
       </div>
       <div class="painel-provedor" data-provedor="openai">
+        <div class="campo predefinicoes">
+          <span class="rotulo">Pré-configuração</span>
+          <div class="botoes">
+            {% for p in a.predefinicoes %}
+            <button class="botao" type="button" data-predefinicao='{{ p.valores|tojson }}' data-ajuda="{{ p.ajuda }}"
+                    {% if p.valores.OPENAI_BASE_URL.rstrip("/") == a.openai_base_url.rstrip("/") %}aria-pressed="true"{% endif %}>{{ p.nome }}</button>
+            {% endfor %}
+          </div>
+          <p class="ajuda" id="ajuda-predefinicao">Preenche endereço, modelo, raciocínio e visão. A chave é sua: troque-a se mudar de serviço.</p>
+        </div>
         {{ campo("Endereço da API", "OPENAI_BASE_URL", a.openai_base_url, "Termina em /v1. Ex.: https://api.openai.com/v1, https://openrouter.ai/api/v1, http://localhost:1234/v1") }}
         {{ campo("Modelo", "OPENAI_MODEL", a.openai_model) }}
         {{ chave("Chave de API (vazia em servidores locais)", "OPENAI_API_KEY", a.chaves.OPENAI_API_KEY) }}

@@ -440,3 +440,8 @@ input[type="text"], input[type="number"], input[type="password"], select { borde
   .linha:has(.capa) { grid-template-columns: 96px minmax(0, 1fr); }
   .capa { width: 96px; }
 }
+
+/* ===== Pré-configurações do provedor ===== */
+.predefinicoes .rotulo { display: block; margin-bottom: 8px; font-weight: 600; }
+.predefinicoes .botoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.predefinicoes .botao[aria-pressed="true"] { border-color: var(--ciano); color: var(--ciano); }

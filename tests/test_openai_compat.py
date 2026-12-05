@@ -210,3 +210,29 @@ def test_erro_sem_ajuste_possivel_mostra_a_mensagem_do_servidor():
 
     with pytest.raises(ProviderError, match="gpt-9` does not exist"):
         provider(handler).complete("sys", "user", SCHEMA)
+
+
+# --- Pré-configurações da aba Ajustes ---
+
+def test_predefinicoes_passam_na_validacao_dos_ajustes():
+    nomes = {p["nome"] for p in ajustes.PREDEFINICOES}
+    assert {"OpenAI", "OpenCode Go"} <= nomes
+    for p in ajustes.PREDEFINICOES:
+        assert ajustes.validar(p["valores"]) == p["valores"]
+    go = next(p for p in ajustes.PREDEFINICOES if p["nome"] == "OpenCode Go")
+    assert go["valores"]["OPENAI_BASE_URL"] == "https://opencode.ai/inference/go/v1"
+    assert go["valores"]["OPENAI_RACIOCINIO"] == "none"
+
+
+def test_tela_de_ajustes_tem_os_botoes_de_predefinicao(tmp_path, monkeypatch):
+    from starlette.testclient import TestClient
+    from kora.config import get_settings
+    from kora.web.app import app
+    monkeypatch.chdir(tmp_path)
+    for k, v in {"TELEGRAM_BOT_TOKEN": "t", "TELEGRAM_ALLOWED_CHAT_ID": "1", "VAULT_PATH": str(tmp_path),
+                 "DB_PATH": str(tmp_path / "q.sqlite")}.items():
+        monkeypatch.setenv(k, v)
+    get_settings.cache_clear()
+    html = TestClient(app, base_url="http://127.0.0.1:8765").get("/ajustes").text
+    get_settings.cache_clear()
+    assert "data-predefinicao" in html and "OpenCode Go" in html and "opencode.ai/inference/go/v1" in html
