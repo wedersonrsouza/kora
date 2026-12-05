@@ -40,6 +40,10 @@ class OpenAICompatProvider(Provider):
         self._sessao = host == "opencode.ai" or host.endswith(".opencode.ai")
         self._client = client or httpx.Client(timeout=timeout)
         self._modo: str | None = None  # descoberto na primeira chamada
+        # Os modelos novos da OpenAI (GPT-5, o-series) recusam `max_tokens` e temperatura fora do padrão.
+        # Ajustado na primeira recusa e lembrado.
+        self._campo_max = "max_tokens"
+        self._com_temperatura = True
 
     def _corpo(self, system: str, user: str, schema: dict, imagens: list[bytes] | None, modo: str) -> dict:
         if modo != "json_schema":
@@ -52,9 +56,10 @@ class OpenAICompatProvider(Provider):
         corpo = {
             "model": self.model,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": conteudo}],
-            "temperature": 0.2,
-            "max_tokens": MAX_TOKENS,
+            self._campo_max: MAX_TOKENS,
         }
+        if self._com_temperatura:
+            corpo["temperature"] = 0.2
         if self.raciocinio:
             corpo["reasoning_effort"] = self.raciocinio
         if modo == "json_schema":
@@ -67,16 +72,34 @@ class OpenAICompatProvider(Provider):
     def complete(self, system: str, user: str, schema: dict, imagens: list[bytes] | None = None) -> str:
         modos = [self._modo] if self._modo else list(MODOS)
         headers = {**self._headers, "x-opencode-session": uuid.uuid4().hex} if self._sessao else self._headers
-        for i, modo in enumerate(modos):
+        i, ajustes = 0, 0
+        while i < len(modos):
+            modo = modos[i]
             r = self._client.post(f"{self.base_url}/chat/completions", headers=headers,
                                   json=self._corpo(system, user, schema, imagens, modo))
-            # 400/422 costuma ser "não conheço esse response_format": tenta o próximo modo.
-            if r.status_code in (400, 422) and i < len(modos) - 1:
-                continue
-            r.raise_for_status()
+            if r.status_code in (400, 422):
+                if ajustes < 2 and self._ajustar(_mensagem(r)):
+                    ajustes += 1
+                    continue  # mesmo modo, com o parâmetro corrigido
+                if i < len(modos) - 1:
+                    i += 1  # costuma ser "não conheço esse response_format": tenta o próximo modo
+                    continue
+            if r.is_error:
+                raise ProviderError(f"{r.status_code} {r.reason_phrase}: {_mensagem(r)}"[:300])
             self._modo = modo
             return self._texto(r.json())
         raise ProviderError("nenhum formato de resposta foi aceito")  # pragma: no cover
+
+    def _ajustar(self, mensagem: str) -> bool:
+        """Corrige o pedido conforme a recusa do servidor. True se mudou algo."""
+        texto = mensagem.lower()
+        if "max_tokens" in texto and self._campo_max == "max_tokens":
+            self._campo_max = "max_completion_tokens"
+            return True
+        if "temperature" in texto and self._com_temperatura:
+            self._com_temperatura = False
+            return True
+        return False
 
     @staticmethod
     def _texto(data: dict) -> str:
@@ -92,3 +115,16 @@ class OpenAICompatProvider(Provider):
         if not texto:
             raise ProviderError("conteúdo vazio")
         return texto
+
+
+def _mensagem(r: httpx.Response) -> str:
+    """O motivo que o servidor deu (`error.message` no padrão OpenAI), ou o corpo cru."""
+    try:
+        erro = r.json().get("error")
+        if isinstance(erro, dict) and erro.get("message"):
+            return str(erro["message"])
+        if isinstance(erro, str):
+            return erro
+    except (ValueError, AttributeError):
+        pass
+    return r.text.strip()[:200]

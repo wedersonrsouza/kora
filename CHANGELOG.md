@@ -54,6 +54,10 @@ Todas as mudanças relevantes do projeto ficam aqui. O formato segue o
 
 ### Corrigido
 
+- Provedor `openai` com os modelos novos da OpenAI (GPT-5): todo pedido dava `400 Bad Request`, porque eles
+  recusam `max_tokens` (pedem `max_completion_tokens`) e temperatura fora do padrão. O provedor lê a recusa,
+  ajusta o parâmetro, tenta de novo e lembra o ajuste. Erros do servidor agora mostram a mensagem dele (ex.:
+  chave errada, modelo inexistente) em vez de só o código.
 - Bot no Docker: a vigia do `.env` deixava `PTBUserWarning` na partida e `Task was destroyed but it is
   pending!` a cada parada; agora é uma tarefa própria, cancelada quando o bot para. Oscilação da rede do
   Telegram (`Bad Gateway`, timeout) vira um aviso de uma linha em vez de traceback, já que a biblioteca tenta

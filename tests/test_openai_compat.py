@@ -111,8 +111,8 @@ def test_raciocinio_so_vai_quando_configurado():
 
 
 def test_erro_que_nao_e_de_formato_propaga():
-    p = provider(lambda req: httpx.Response(401, json={}))
-    with pytest.raises(httpx.HTTPStatusError):
+    p = provider(lambda req: httpx.Response(401, json={"error": {"message": "Incorrect API key provided"}}))
+    with pytest.raises(ProviderError, match="401 Unauthorized: Incorrect API key provided"):
         p.complete("s", "u", SCHEMA)
 
 
@@ -160,3 +160,53 @@ def test_painel_valida_campos_novos():
     for ruim in ({"OPENAI_BASE_URL": "openrouter.ai"}, {"OPENAI_VISAO": "talvez"}, {"OPENAI_RACIOCINIO": "pouco"}):
         with pytest.raises(ajustes.ErroDeAjuste):
             ajustes.validar(ruim)
+
+
+# --- Modelos novos da OpenAI (GPT-5): parâmetros recusados ---
+
+def recusa(param, mensagem):
+    return httpx.Response(400, json={"error": {"message": mensagem, "type": "invalid_request_error",
+                                               "param": param, "code": "unsupported_parameter"}})
+
+
+def test_troca_max_tokens_por_max_completion_tokens_quando_recusado():
+    corpos = []
+
+    def handler(req):
+        corpo = json.loads(req.content)
+        corpos.append(corpo)
+        if "max_tokens" in corpo:
+            return recusa("max_tokens", "Unsupported parameter: 'max_tokens' is not supported with this model. "
+                                        "Use 'max_completion_tokens' instead.")
+        return resposta('{"ok": true}')
+
+    p = provider(handler)
+    assert p.complete("sys", "user", SCHEMA) == '{"ok": true}'
+    assert corpos[-1]["max_completion_tokens"] and corpos[-1]["response_format"]["type"] == "json_schema"
+    p.complete("sys", "user", SCHEMA)
+    assert "max_tokens" not in corpos[-1] and len(corpos) == 3  # lembra o ajuste: a segunda nota vai certa
+
+
+def test_tira_temperature_quando_o_modelo_so_aceita_o_padrao():
+    corpos = []
+
+    def handler(req):
+        corpo = json.loads(req.content)
+        corpos.append(corpo)
+        if "max_tokens" in corpo:
+            return recusa("max_tokens", "Unsupported parameter: 'max_tokens'. Use 'max_completion_tokens' instead.")
+        if "temperature" in corpo:
+            return recusa("temperature", "Unsupported value: 'temperature' does not support 0.2 with this model. "
+                                         "Only the default (1) value is supported.")
+        return resposta('{"ok": true}')
+
+    assert provider(handler).complete("sys", "user", SCHEMA) == '{"ok": true}'
+    assert "temperature" not in corpos[-1] and "max_completion_tokens" in corpos[-1]
+
+
+def test_erro_sem_ajuste_possivel_mostra_a_mensagem_do_servidor():
+    def handler(req):
+        return recusa("model", "The model `gpt-9` does not exist or you do not have access to it.")
+
+    with pytest.raises(ProviderError, match="gpt-9` does not exist"):
+        provider(handler).complete("sys", "user", SCHEMA)
